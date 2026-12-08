@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link rel="stylesheet" href="[https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css](https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css)">
+  <link rel="stylesheet" href="[https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css](https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css)">
+  <link rel="stylesheet" href="[https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css](https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css)">
+  <style>
+    @keyframes dynamicBg {
+      0% { transform: scale(1) translate(0, 0); }
+      50% { transform: scale(1.08) translate(-10px, -10px); }
+      100% { transform: scale(1) translate(0, 0); }
+    }
+
+    body {
+      padding: 20px;
+      position: relative;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: #f4f6f9;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: -20px; left: -20px; right: -20px; bottom: -20px;
+      z-index: -1;
+      background: linear-gradient(rgba(244, 246, 249, 0.85), rgba(244, 246, 249, 0.85)), 
+                  url('[https://lh3.googleusercontent.com/d/1mkopnyuopztm2jR_8iEjx2VM-QtM9EDq](https://lh3.googleusercontent.com/d/1mkopnyuopztm2jR_8iEjx2VM-QtM9EDq)') no-repeat center center fixed;
+      background-size: cover;
+      animation: dynamicBg 25s ease-in-out infinite;
+      filter: blur(1px);
+    }
+
+    .card { 
+      margin-bottom: 20px; 
+      border-radius: 8px; 
+      backdrop-filter: blur(5px);
+      background-color: rgba(255, 255, 255, 0.94) !important;
+    }
+    
+    pre { white-space: pre-wrap; font-family: inherit; font-size: 0.95rem; }
+    .file-badge { cursor: pointer; text-decoration: underline; }
+    .file-badge:hover { opacity: 0.8; }
+    .header-logo { max-height: 75px; width: auto; object-fit: contain; }
+
+    .nav-tabs .nav-link {
+      border-radius: 8px 8px 0 0 !important;
+      margin-right: 4px;
+      transition: all 0.25s ease;
+      border: 1px solid rgba(0,0,0,0.1) !important;
+    }
+
+    #presensi-tab { background-color: #e8f5e9 !important; }
+    #presensi-tab.active { background-color: #a5d6a7 !important; }
+
+    #koreksi-tab { background-color: #e3f2fd !important; }
+    #koreksi-tab.active { background-color: #90caf9 !important; }
+
+    #input-tugas-tab { background-color: #fff3e0 !important; }
+    #input-tugas-tab.active { background-color: #ffcc80 !important; }
+
+    #generate-kuis-tab { background-color: #f3e5f5 !important; }
+    #generate-kuis-tab.active { background-color: #ce93d8 !important; }
+
+    #forum-tab { background-color: #e0f7fa !important; }
+    #forum-tab.active { background-color: #80deea !important; }
+
+    .nav-tabs .nav-link:hover { filter: brightness(0.96); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    
+    <!-- HEADER INSTANSI DENGAN LOGO -->
+    <div class="card p-3 shadow-sm mb-4 border-0">
+      <div class="d-flex align-items-center justify-content-center flex-wrap gap-3 text-center text-md-start">
+        <img src="[https://lh3.googleusercontent.com/d/1KZZymSyz_c9hLLoV2Rcx5_VrabMre6Db](https://lh3.googleusercontent.com/d/1KZZymSyz_c9hLLoV2Rcx5_VrabMre6Db)" alt="Logo SMKN 1 Purwoasri" class="header-logo">
+        <div>
+          <h6 class="mb-0 text-secondary fw-bold text-uppercase" style="letter-spacing: 1px;">Dinas Pendidikan Provinsi Jawa Timur</h6>
+          <h3 class="mb-0 text-primary fw-bold text-uppercase">SMK Negeri 1 Purwoasri</h3>
+        </div>
+      </div>
+    </div>
+
+    <h4 class="mb-4 text-primary text-center fw-bold style-title d-flex align-items-center justify-content-center gap-2" style="text-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+      <i class="bi bi-robot text-primary fs-3"></i> 
+      <span>Manajemen Google Classroom dengan AI</span>
+    </h4>
+
+    <!-- LOADER AWAL CEK AKUN GURU -->
+    <div id="authCheckingCard" class="card p-5 text-center shadow-sm border-primary">
+      <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
+      <h6 class="fw-bold text-secondary">Memeriksa Akun belajar.id & Database Guru...</h6>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- HALAMAN PENDAFTARAN GURU (KHUSUS AKUN BELAJAR.ID)                     -->
+    <!-- ==================================================================== -->
+    <div id="registrationSection" class="d-none">
+      <div class="row justify-content-center">
+        <div class="col-lg-8">
+          <div class="card p-4 shadow border-primary">
+            <div class="text-center mb-3">
+              <span class="badge bg-primary px-3 py-2 mb-2">PORTAL REGISTRASI GURU MULTI-USER</span>
+              <h4 class="fw-bold text-dark">Pendaftaran Akun Guru (<span class="text-primary">belajar.id</span>)</h4>
+              <p class="text-muted small">
+                Setiap guru memiliki database Spreadsheet Nilai & Siswa secara mandiri di Google Drive masing-masing.
+              </p>
+            </div>
+
+            <div id="emailAlertBox" class="alert alert-info d-flex align-items-center gap-2">
+              <i class="bi bi-person-badge fs-4"></i>
+              <div>
+                <small class="d-block text-muted">Akun Google Terdeteksi:</small>
+                <strong id="detectedEmailText">Memuat email...</strong>
+              </div>
+            </div>
+
+            <div id="nonBelajarIdWarning" class="alert alert-danger d-none">
+              <i class="bi bi-exclamation-triangle-fill me-2"></i>
+              <strong>Akses Ditolak!</strong> Aplikasi ini hanya dapat didaftarkan menggunakan akun <strong>@belajar.id</strong> (contoh: <code>nama@guru.smk.belajar.id</code>). Silakan ganti profil browser Google Anda ke akun belajar.id lalu muat ulang halaman ini.
+            </div>
+
+            <form id="formRegisterTeacher" onsubmit="handleRegisterTeacher(event)">
+              <div class="mb-3">
+                <label class="form-label fw-bold">Email Akun belajar.id <span class="text-danger">*</span></label>
+                <input type="email" id="regEmail" class="form-control bg-light fw-bold" readonly required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Nama Lengkap & Gelar Guru <span class="text-danger">*</span></label>
+                <input type="text" id="regNamaGuru" class="form-control" placeholder="Contoh: Budi Santoso, S.Kom., Gr." required>
+              </div>
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-bold">NIP / NUPTK (Opsional)</label>
+                  <input type="text" id="regNipGuru" class="form-control" placeholder="Contoh: 198501012010011001">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-bold">Mata Pelajaran Utama</label>
+                  <input type="text" id="regMapelGuru" class="form-control" placeholder="Contoh: Teknik Komputer dan Jaringan">
+                </div>
+              </div>
+
+              <div class="alert alert-warning small">
+                <i class="bi bi-info-circle-fill me-1"></i>
+                Setelah klik <strong>Daftar & Buat Database</strong>, sistem akan otomatis menyalin file Spreadsheet berisi tab <strong>Nilai</strong> dan tab <strong>Siswa</strong> (terhubung otomatis ke Master Data Siswa sekolah) ke Google Drive Anda.
+              </div>
+
+              <button type="submit" id="btnSubmitRegister" class="btn btn-primary btn-lg w-100 fw-bold">
+                🚀 Daftar & Buat Database Pribadi
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- DASHBOARD UTAMA APLIKASI (MUNCUL SETELAH GURU TERDAFTAR)             -->
+    <!-- ==================================================================== -->
+    <div id="mainAppSection" class="d-none">
+
+      <!-- Info Bar Profil Guru & Link Spreadsheet Pribadi -->
+      <div class="card p-3 shadow-sm mb-3 bg-white border-success">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div>
+            <span class="badge bg-success me-2">🟢 Terhubung belajar.id</span>
+            <strong id="headerTeacherName" class="text-dark">Guru</strong>
+            <small class="text-muted ms-1">(<span id="headerTeacherEmail"></span>)</small>
+          </div>
+          <div class="d-flex gap-2">
+            <a id="btnOpenTeacherSheet" href="#" target="_blank" class="btn btn-sm btn-outline-success fw-bold">
+              <i class="bi bi-file-earmark-spreadsheet"></i> Buka Sheet Nilai & Siswa Saya
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel Pengaturan Gemini API Key -->
+      <div class="card p-3 shadow-sm mb-3" id="geminiCard" style="border: 2px solid #0d6efd; transition: all 0.3s ease;">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="card-title text-dark font-weight-bold mb-0">🔑 Konfigurasi Gemini API Key (Pribadi)</h6>
+          <span id="geminiStatusBadge" class="badge bg-warning text-dark px-3 py-2">🔄 Memeriksa Key...</span>
+        </div>
+        <div class="input-group input-group-sm">
+          <span class="input-group-text">API Key:</span>
+          <input type="password" id="geminiApiKey" class="form-control" placeholder="Masukkan Gemini API Key (AIzaSy...)" autocomplete="off">
+          <button class="btn btn-outline-secondary" type="button" id="btnToggleApiKey" onclick="toggleApiKeyVisibility()">
+            <i class="bi bi-eye" id="toggleIcon"></i>
+          </button>
+          <button class="btn btn-primary" type="button" id="btnSaveApiKey" onclick="saveGeminiKey()">Simpan API Key</button>
+        </div>
+      </div>
+
+      <!-- Panel Utama: Pilih Kelas & Topik Mata Pelajaran -->
+      <div class="card p-3 shadow-sm border-primary mb-4">
+        <h5 class="card-title mb-3">Pilih Kelas & Topik Mata Pelajaran</h5>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Mata Pelajaran / Kelas:</label>
+            <select id="courseSelect" class="form-select" onchange="loadCoursework()"></select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Nama Mata Pelajaran (Topik):</label>
+            <select id="globalTopicSelect" class="form-select" onchange="filterCourseworkByTopic()">
+              <option value="">-- Semua Topik / Tanpa Topik --</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <ul class="nav nav-tabs nav-fill flex-wrap w-100 mb-3" id="mainTab" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active fw-bold" id="presensi-tab" data-bs-toggle="tab" data-bs-target="#presensi-pane" type="button" role="tab">📅 Presensi</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link fw-bold" id="koreksi-tab" data-bs-toggle="tab" data-bs-target="#koreksi-pane" type="button" role="tab">🤖 Koreksi AI</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link fw-bold" id="input-tugas-tab" data-bs-toggle="tab" data-bs-target="#input-tugas-pane" type="button" role="tab">📝 Posting Materi/Tugas</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link fw-bold" id="generate-kuis-tab" data-bs-toggle="tab" data-bs-target="#generate-kuis-pane" type="button" role="tab">🧩 Generator Kuis AI</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link fw-bold" id="forum-tab" data-bs-toggle="tab" data-bs-target="#forum-pane" type="button" role="tab">📢 Posting Forum</button>
+        </li>
+      </ul>
+
+      <div class="tab-content" id="mainTabContent">
+        
+        <!-- TAB 1: PRESENSI -->
+        <div class="tab-pane fade show active" id="presensi-pane" role="tabpanel">
+          <div class="card p-4 shadow-sm border-success">
+            <h5 class="card-title text-success mb-3">📌 Terbitan Presensi Baru (Sesuai Topik Terpilih di Atas)</h5>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Tanggal Presensi:</label>
+                <input type="date" id="presensiTanggal" class="form-control">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Jam Tutup Presensi (WIB):</label>
+                <input type="time" id="presensiJam" class="form-control" value="10:00">
+              </div>
+            </div>
+            <button type="button" onclick="submitPresensi(event)" class="btn btn-success">📌 Terbitkan Presensi Baru</button>
+          </div>
+
+          <div class="card p-4 shadow-sm border-warning">
+            <h5 class="card-title text-danger mb-2">📦 Tutup Presensi & Rekap ke Sheet Nilai</h5>
+            <p class="text-muted small">Pilih tugas presensi di bawah, tentukan target kolom presensi harian, lalu klik tombol tutup.</p>
+            
+            <div class="mb-3">
+              <label class="form-label fw-bold">Judul Tugas Presensi yang Akan Ditutup:</label>
+              <select id="presensiWorkSelect" class="form-select border-warning fw-bold"></select>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-bold text-primary">📊 Simpan Presensi ke Kolom Pertemuan (Sheet Nilai):</label>
+              <select id="presensiTargetCol" class="form-select border-primary fw-bold">
+                <option value="C">Pertemuan 1 (Kolom C)</option>
+                <option value="D">Pertemuan 2 (Kolom D)</option>
+                <option value="E">Pertemuan 3 (Kolom E)</option>
+                <option value="F">Pertemuan 4 (Kolom F)</option>
+                <option value="G">Pertemuan 5 (Kolom G)</option>
+                <option value="H">Pertemuan 6 (Kolom H)</option>
+                <option value="I">Pertemuan 7 (Kolom I)</option>
+                <option value="J">Pertemuan 8 (Kolom J)</option>
+                <option value="K">Pertemuan 9 (Kolom K)</option>
+                <option value="L">Pertemuan 10 (Kolom L)</option>
+                <option value="M">Pertemuan 11 (Kolom M)</option>
+                <option value="N">Pertemuan 12 (Kolom N)</option>
+                <option value="O">Pertemuan 13 (Kolom O)</option>
+                <option value="P">Pertemuan 14 (Kolom P)</option>
+                <option value="Q">Pertemuan 15 (Kolom Q)</option>
+                <option value="R">Pertemuan 16 (Kolom R)</option>
+                <option value="S">Pertemuan 17 (Kolom S)</option>
+                <option value="T">Pertemuan 18 (Kolom T)</option>
+                <option value="U">Pertemuan 19 (Kolom U)</option>
+                <option value="V">Pertemuan 20 (Kolom V)</option>
+              </select>
+            </div>
+
+            <button class="btn btn-warning fw-bold text-dark w-100" onclick="tutupPresensi()">🔒 Tutup Presensi & Rekap ke Sheet Nilai</button>
+          </div>
+
+          <div id="rekapPresensiArea" class="mt-4 d-none">
+            <h5 class="mb-3">📊 Hasil Rekapitulasi Presensi Siswa</h5>
+            <div class="table-responsive">
+              <table class="table table-striped table-bordered bg-white shadow-sm">
+                <thead class="table-dark">
+                  <tr>
+                    <th>No</th>
+                    <th>Nama Siswa</th>
+                    <th>Status Presensi</th>
+                    <th>Lampiran Surat / Izin</th>
+                  </tr>
+                </thead>
+                <tbody id="rekapTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: KOREKSI AI MULTIMODAL -->
+        <div class="tab-pane fade" id="koreksi-pane" role="tabpanel">
+          <div class="card p-4 shadow-sm border-info">
+            <h5 class="card-title mb-3">Parameter Penilaian (Gemini AI Multimodal: Gambar, PDF, Docs & Kode)</h5>
+            
+            <div class="mb-3">
+              <label class="form-label fw-bold text-primary">Judul Tugas / Penugasan (Pilih untuk Penilaian):</label>
+              <select id="workSelect" class="form-select border-primary fw-bold" onchange="autoFillDescription()"></select>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-bold">Deskripsi / Instruksi Soal:</label>
+              <textarea id="soalText" class="form-control" rows="3"></textarea>
+            </div>
+
+            <div class="mb-2">
+              <label class="form-label fw-bold d-block text-secondary small">💡 Template Indikator Penilaian Cepat:</label>
+              <div class="btn-group btn-group-sm w-100 flex-wrap gap-1" role="group">
+                <button type="button" class="btn btn-outline-primary" onclick="applyTemplate('praktek')">🖥️ Praktek LKPD</button>
+                <button type="button" class="btn btn-outline-success" onclick="applyTemplate('essay')">✍️ Soal Uraian / Essay</button>
+                <button type="button" class="btn btn-outline-warning text-dark" onclick="applyTemplate('pg')">📝 Pilihan Ganda</button>
+                <button type="button" class="btn btn-outline-info text-dark" onclick="applyTemplate('rangkuman')">📖 Rangkuman Buku Tulis</button>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-bold">Kunci Jawaban / Indikator Penilaian AI:</label>
+              <textarea id="kunciText" class="form-control" rows="7"></textarea>
+            </div>
+
+            <div class="row g-3 mb-3 p-3 bg-light border rounded">
+              <div class="col-md-7">
+                <label class="form-label fw-bold text-primary mb-1">📊 Target Kolom Simpan Nilai di Sheet:</label>
+                <select id="globalTargetCol" class="form-select border-primary fw-bold">
+                  <option value="W">TP 1 (Kolom W)</option>
+                  <option value="X">TP 2 (Kolom X)</option>
+                  <option value="Y">TP 3 (Kolom Y)</option>
+                  <option value="Z">TP 4 (Kolom Z)</option>
+                  <option value="AA">TP 5 (Kolom AA)</option>
+                  <option value="AB">TP 6 (Kolom AB)</option>
+                  <option value="AC">TP 7 (Kolom AC)</option>
+                  <option value="AD">TP 8 (Kolom AD)</option>
+                  <option value="AE">TP 9 (Kolom AE)</option>
+                  <option value="AF">TP 10 (Kolom AF)</option>
+                </select>
+              </div>
+              <div class="col-md-5 d-flex align-items-end">
+                <div class="form-check form-switch mb-2">
+                  <input class="form-check-input" type="checkbox" id="chkForceRegrade">
+                  <label class="form-check-label fw-bold text-danger" for="chkForceRegrade">
+                    Koreksi Ulang Semua (Termasuk yang Sudah Dinilai)
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="row g-2">
+              <div class="col-md-12 mb-2">
+                <button id="btnProcess" class="btn btn-primary w-100 fw-bold" onclick="startProcessing()">🚀 Koreksi Semua Kiriman Siswa (Gemini AI Multimodal)</button>
+              </div>
+              <div class="col-md-6">
+                <button id="btnImporClassroom" class="btn btn-warning w-100 fw-bold text-dark" onclick="prosesImporNilaiClassroom()">📥 Impor Nilai dari Classroom</button>
+              </div>
+              <div class="col-md-6">
+                <button id="btnImporForm" class="btn btn-info w-100 fw-bold text-dark" onclick="prosesImporNilaiForm()">📝 Impor Langsung dari Form</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="loading" class="alert alert-info d-none text-center">
+            <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+            <span id="progressText">Memuat...</span>
+          </div>
+
+          <div id="batchSaveContainer" class="d-none mb-3">
+            <div class="card p-3 bg-success bg-opacity-10 border-success shadow-sm">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                  <h6 class="mb-0 text-success fw-bold">💾 Aksi Massal Hasil Koreksi</h6>
+                  <small class="text-muted">Simpan ke Sheet Nilai pribadi Anda atau kirim balik ke Google Classroom siswa.</small>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                  <button id="btnSimpanSemua" class="btn btn-success fw-bold px-3" onclick="prosesSimpanSemuaToSheet()">💾 Simpan Semua ke Sheet</button>
+                  <button id="btnKirimSemua" class="btn btn-primary fw-bold px-3" onclick="prosesKirimSemuaToClassroom()">📤 Kirim Massal ke Classroom</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="results"></div>
+        </div>
+
+        <!-- TAB 3: POSTINGAN MANUAL -->
+        <div class="tab-pane fade" id="input-tugas-pane" role="tabpanel">
+          <div class="card p-4 shadow-sm border-primary">
+            <h5 class="card-title text-primary mb-3">📝 Terbitan Postingan / Penugasan Baru (Sesuai Topik di Atas)</h5>
+            <form id="formInputTugas" onsubmit="submitTugasBaru(event)">
+              <div class="mb-3">
+                <label class="form-label fw-bold">Jenis Postingan <span class="text-danger">*</span></label>
+                <select id="tugasType" class="form-select fw-bold border-primary" onchange="togglePostTypeFields()">
+                  <option value="ASSIGNMENT">📋 Tugas (Assignment)</option>
+                  <option value="QUIZ">📝 Tugas Kuis (Quiz Assignment)</option>
+                  <option value="QUESTION">❓ Pertanyaan (Question)</option>
+                  <option value="MATERIAL">📚 Materi (Material)</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Judul / Pertanyaan <span class="text-danger">*</span></label>
+                <input type="text" id="tugasJudul" class="form-control" placeholder="Contoh: LKPD 01 - IP Address" required autocomplete="off">
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Instruksi / Pertanyaan / Deskripsi Materi</label>
+                <textarea id="tugasInstruksi" class="form-control" rows="4"></textarea>
+              </div>
+              <div class="row g-3 mb-3">
+                <div class="col-md-6 field-nilai-tenggat">
+                  <label class="form-label fw-bold">Tenggat Waktu (Tanggal):</label>
+                  <input type="date" id="tugasDueDate" class="form-control">
+                </div>
+                <div class="col-md-6 field-nilai-tenggat">
+                  <label class="form-label fw-bold">Jam Tenggat (WIB):</label>
+                  <input type="time" id="tugasDueTime" class="form-control" value="23:59">
+                </div>
+              </div>
+              <div class="mb-4 field-nilai-tenggat">
+                <label class="form-label fw-bold">Poin Maksimal:</label>
+                <input type="number" id="tugasPoin" class="form-control" value="100" min="0" max="100">
+              </div>
+
+              <div class="mb-4 p-3 bg-light rounded border">
+                <label class="form-label fw-bold text-primary d-flex align-items-center gap-2 mb-2">
+                  <i class="bi bi-paperclip fs-5"></i> Lampirkan File / Link (Opsional)
+                </label>
+
+                <div class="row g-2 mb-2">
+                  <div class="col-md-12">
+                    <div class="form-check form-check-inline">
+                      <input class="form-check-input" type="radio" name="attachmentType" id="attachTypeNone" value="NONE" checked onchange="toggleAttachmentFields()">
+                      <label class="form-check-label" for="attachTypeNone">Tanpa Lampiran</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                      <input class="form-check-input" type="radio" name="attachmentType" id="attachTypeLink" value="LINK" onchange="toggleAttachmentFields()">
+                      <label class="form-check-label" for="attachTypeLink">🔗 Link / Drive / YouTube</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                      <input class="form-check-input" type="radio" name="attachmentType" id="attachTypeFile" value="FILE" onchange="toggleAttachmentFields()">
+                      <label class="form-check-label" for="attachTypeFile">💻 Upload File Komputer</label>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="fieldAttachLink" class="d-none mt-2">
+                  <label class="form-label small fw-bold text-secondary">Tautan / Link / Drive / YouTube:</label>
+                  <input type="url" id="tugasLinkUrl" class="form-control form-control-sm" placeholder="Tempelkan URL di sini">
+                </div>
+
+                <div id="fieldAttachFile" class="d-none mt-2">
+                  <label class="form-label small fw-bold text-secondary">Pilih File Komputer Lokal:</label>
+                  <input type="file" id="tugasFileInput" class="form-control form-control-sm">
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary fw-bold px-4">🚀 Terbitkan ke Classroom</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- TAB 4: GENERATOR KUIS AI (4 BENTUK SOAL TERPISAH) -->
+        <div class="tab-pane fade" id="generate-kuis-pane" role="tabpanel">
+          <div class="card p-4 shadow-sm border-success">
+            <h5 class="card-title text-success mb-3">🧩 Buat Kuis Berbasis TP/ATP via Gemini AI (Komposisi 4 Bentuk Soal)</h5>
+            
+            <div class="mb-3">
+              <label class="form-label fw-bold">Judul Kuis / Form <span class="text-danger">*</span></label>
+              <input type="text" id="genJudulKuis" class="form-control" placeholder="Contoh: Asesmen Sumatif - Konfigurasi Routing" autocomplete="off">
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-bold">Prompt AI / Tujuan Pembelajaran (TP) / ATP / Kisi-kisi Soal <span class="text-danger">*</span></label>
+              <textarea id="genTpAtp" class="form-control" rows="4" placeholder="Masukkan instruksi prompt, TP/ATP, atau link gambar Drive di sini..."></textarea>
+            </div>
+
+            <!-- PENGATURAN TERPISAH BENTUK & JUMLAH SOAL -->
+            <div class="p-3 mb-3 bg-light border rounded">
+              <label class="form-label fw-bold text-primary d-block mb-2">
+                📊 Atur Jumlah Soal per Bentuk Soal (Isi 0 jika tidak digunakan):
+              </label>
+              <div class="row g-3">
+                <div class="col-md-3 col-sm-6">
+                  <label class="form-label small fw-bold text-dark">1. Pilihan Ganda (A-E)</label>
+                  <input type="number" id="jmlSoalPG" class="form-control border-primary fw-bold text-center" value="5" min="0" max="50" onchange="updateTotalSoalInfo()">
+                  <small class="text-muted">1 jawaban benar</small>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                  <label class="form-label small fw-bold text-dark">2. PG Kompleks (>1 Jawaban)</label>
+                  <input type="number" id="jmlSoalKompleks" class="form-control border-success fw-bold text-center" value="2" min="0" max="50" onchange="updateTotalSoalInfo()">
+                  <small class="text-muted">Centang banyak jawaban</small>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                  <label class="form-label small fw-bold text-dark">3. PG Kompleks Benar/Salah</label>
+                  <input type="number" id="jmlSoalBS" class="form-control border-warning fw-bold text-center" value="2" min="0" max="50" onchange="updateTotalSoalInfo()">
+                  <small class="text-muted">Pernyataan Benar / Salah</small>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                  <label class="form-label small fw-bold text-dark">4. Uraian / Esai</label>
+                  <input type="number" id="jmlSoalEsai" class="form-control border-info fw-bold text-center" value="1" min="0" max="50" onchange="updateTotalSoalInfo()">
+                  <small class="text-muted">Jawaban paragraf + rubrik</small>
+                </div>
+              </div>
+              <div class="mt-2 text-end">
+                <span class="badge bg-dark px-3 py-2" id="totalSoalBadge">Total Rencana Soal: 10 Soal (Total Skor Otomatis: 100)</span>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Tenggat Waktu (Tanggal):</label>
+                <input type="date" id="genDueDate" class="form-control">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Jam Tenggat (WIB):</label>
+                <input type="time" id="genDueTime" class="form-control" value="23:59">
+              </div>
+            </div>
+
+            <button class="btn btn-success fw-bold px-4 mb-2" onclick="generateSoalViaGemini()">🤖 1. Generate Soal dengan Gemini AI</button>
+          </div>
+
+          <div id="previewSoalCard" class="card p-4 shadow-sm border-warning d-none">
+            <h5 class="card-title text-warning text-dark mb-3">👁️ 2. Preview & Edit Soal AI Sebelum Diekspor</h5>
+            <p class="text-muted small">Periksa teks soal, bentuk soal, dan kunci jawaban di bawah ini sebelum diekspor ke Google Form.</p>
+
+            <div id="containerSoalList" class="mb-4"></div>
+
+            <button class="btn btn-primary fw-bold btn-lg w-100" onclick="eksporKeGoogleFormAndClassroom()">🚀 3. Ekspor ke Google Form & Terbitkan ke Classroom</button>
+          </div>
+        </div>
+
+        <!-- TAB 5: POSTING FORUM CLASSROOM -->
+        <div class="tab-pane fade" id="forum-pane" role="tabpanel">
+          <div class="card p-4 shadow-sm border-info">
+            <h5 class="card-title text-info text-dark mb-3">📢 Terbitkan Pengumuman ke Forum Classroom</h5>
+            <form id="formInputForum" onsubmit="submitForumBaru(event)">
+              <div class="mb-3">
+                <label class="form-label fw-bold">Isi Pengumuman / Pesan Forum <span class="text-danger">*</span></label>
+                <textarea id="forumText" class="form-control" rows="5" placeholder="Tulis pengumuman atau informasi penting untuk siswa di sini..." required></textarea>
+              </div>
+
+              <div class="mb-4 p-3 bg-light rounded border">
+                <label class="form-label fw-bold text-primary d-flex align-items-center gap-2 mb-2">
+                  <i class="bi bi-paperclip fs-5"></i> Lampirkan File / Link (Opsional)
+                </label>
+
+                <div class="row g-2 mb-2">
+                  <div class="col-md-12">
+                    <div class="form-check form-check-inline">
+                      <input class="form-check-input" type="radio" name="forumAttachType" id="forumAttachNone" value="NONE" checked onchange="toggleForumAttachFields()">
+                      <label class="form-check-label" for="forumAttachNone">Tanpa Lampiran</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                      <input class="form-check-input" type="radio" name="forumAttachType" id="forumAttachLink" value="LINK" onchange="toggleForumAttachFields()">
+                      <label class="form-check-label" for="forumAttachLink">🔗 Link / Drive / YouTube</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                      <input class="form-check-input" type="radio" name="forumAttachType" id="forumAttachFile" value="FILE" onchange="toggleForumAttachFields()">
+                      <label class="form-check-label" for="forumAttachFile">💻 Upload File Komputer</label>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="fieldForumAttachLink" class="d-none mt-2">
+                  <label class="form-label small fw-bold text-secondary">Tautan / Link / Drive / YouTube:</label>
+                  <input type="url" id="forumLinkUrl" class="form-control form-control-sm" placeholder="Tempelkan URL di sini">
+                </div>
+
+                <div id="fieldForumAttachFile" class="d-none mt-2">
+                  <label class="form-label small fw-bold text-secondary">Pilih File Komputer Lokal:</label>
+                  <input type="file" id="forumFileInput" class="form-control form-control-sm">
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-info text-white fw-bold px-4">📢 Posting ke Forum Classroom</button>
+            </form>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Preview Document -->
+  <div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered" style="height: 85vh;">
+      <div class="modal-content h-100">
+        <div class="modal-header">
+          <h5 class="modal-title" id="previewTitle">Preview Lampiran Siswa</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-0">
+          <iframe id="previewFrame" src="" style="width: 100%; height: 100%; border: none;"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="[https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js](https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js)"></script>
+  <script src="[https://cdn.jsdelivr.net/npm/sweetalert2@11](https://cdn.jsdelivr.net/npm/sweetalert2@11)"></script>
+
+  <script>
+    var globalWorksData = [];
+    var studentsList = [];
+    var currentIndex = 0;
+    var previewModal;
+    var generatedQuestionsData = [];
+
+    window.onload = function() {
+      previewModal = new bootstrap.Modal(document.getElementById('previewModal'));
+      document.getElementById('presensiTanggal').value = new Date().toISOString().split('T')[0];
+      updateTotalSoalInfo();
+      toggleAttachmentFields();
+      toggleForumAttachFields();
+
+      // Cek status pendaftaran akun belajar.id guru terlebih dahulu
+      google.script.run
+        .withSuccessHandler(initTeacherSession)
+        .withFailureHandler(function(err) {
+          document.getElementById('authCheckingCard').innerHTML =
+            '<div class="alert alert-danger mb-0">Error Autentikasi: ' + err.message + '</div>';
+        })
+        .getTeacherAccountStatus();
+    };
+
+    function initTeacherSession(status) {
+      document.getElementById('authCheckingCard').classList.add('d-none');
+
+      if (!status || !status.success) {
+        document.getElementById('registrationSection').classList.remove('d-none');
+        return;
+      }
+
+      // Jika guru sudah terdaftar & Spreadsheet pribadinya siap
+      if (status.isRegistered) {
+        document.getElementById('mainAppSection').classList.remove('d-none');
+        document.getElementById('headerTeacherName').textContent = status.teacherName || status.email;
+        document.getElementById('headerTeacherEmail').textContent = status.email;
+        document.getElementById('btnOpenTeacherSheet').href = status.spreadsheetUrl;
+
+        google.script.run.withSuccessHandler(showCourses).getCourses();
+        loadGeminiApiKey();
+      } else {
+        // Tampilkan Form Pendaftaran Guru belajar.id
+        document.getElementById('registrationSection').classList.remove('d-none');
+        document.getElementById('detectedEmailText').textContent = status.email || "Tidak terdeteksi";
+        document.getElementById('regEmail').value = status.email || "";
+
+        if (!status.isBelajarId) {
+          document.getElementById('nonBelajarIdWarning').classList.remove('d-none');
+          document.getElementById('btnSubmitRegister').disabled = true;
+        }
+      }
+    }
+
+    function handleRegisterTeacher(e) {
+      e.preventDefault();
+      var payload = {
+        namaGuru: document.getElementById('regNamaGuru').value.trim(),
+        nipGuru: document.getElementById('regNipGuru').value.trim(),
+        mapelGuru: document.getElementById('regMapelGuru').value.trim()
+      };
+
+      Swal.fire({
+        title: 'Membuat Database Guru...',
+        text: 'Menyalin sheet Nilai & menghubungkan Master Data Siswa ke Drive Anda...',
+        allowOutsideClick: false,
+        didOpen: function() { Swal.showLoading(); }
+      });
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            Swal.fire({
+              title: 'Pendaftaran Berhasil!',
+              html: res.message + '<br><small class="text-muted">Catatan: Saat membuka Sheet Siswa pertama kali, klik tombol "Izinkan Akses" (Allow Access) pada formula IMPORTRANGE.</small>',
+              icon: 'success'
+            }).then(function() {
+              location.reload();
+            });
+          } else {
+            Swal.fire('Gagal Mendaftar', res ? res.message : 'Terjadi kesalahan', 'error');
+          }
+        })
+        .withFailureHandler(function(err) {
+          Swal.fire('Error Server', err.message, 'error');
+        })
+        .registerTeacherAccount(payload);
+    }
+
+    // ========================================================================
+    // KONFIGURASI API KEY & FUNGSI UMUM
+    // ========================================================================
+
+    function toggleApiKeyVisibility() {
+      var apiKeyInput = document.getElementById("geminiApiKey");
+      var toggleIcon = document.getElementById("toggleIcon");
+      if (apiKeyInput.type === "password") {
+        apiKeyInput.type = "text";
+        toggleIcon.className = "bi bi-eye-slash";
+      } else {
+        apiKeyInput.type = "password";
+        toggleIcon.className = "bi bi-eye";
+      }
+    }
+
+    function loadGeminiApiKey() {
+      google.script.run
+        .withSuccessHandler(function(key) {
+          if (key && key.trim() !== "") document.getElementById('geminiApiKey').value = key;
+          checkGeminiKeyStatus();
+        })
+        .withFailureHandler(function() {
+          var badge = document.getElementById("geminiStatusBadge");
+          badge.className = "badge bg-secondary text-white px-3 py-2";
+          badge.innerHTML = "⚠️ API Key Belum Diisi";
+        })
+        .getSavedGeminiApiKey();
+    }
+
+    function checkGeminiKeyStatus() {
+      var keyInput = document.getElementById("geminiApiKey").value.trim();
+      var badge = document.getElementById("geminiStatusBadge");
+      var card = document.getElementById("geminiCard");
+
+      if (!keyInput) {
+        badge.className = "badge bg-secondary text-white px-3 py-2";
+        badge.innerHTML = "⚠️ API Key Belum Diisi";
+        card.style.borderColor = "#6c757d";
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            badge.className = "badge bg-success text-white px-3 py-2";
+            badge.innerHTML = "🟢 API Key Aktif";
+            card.style.borderColor = "#198754";
+          } else {
+            badge.className = "badge bg-danger text-white px-3 py-2";
+            badge.innerHTML = "🔴 API Key Tidak Valid";
+            card.style.borderColor = "#dc3545";
+          }
+        })
+        .verifyGeminiApiKey(keyInput);
+    }
+
+    function saveGeminiKey() {
+      var key = document.getElementById('geminiApiKey').value.trim();
+      if (!key) return Swal.fire('Peringatan', 'Isi Gemini API Key terlebih dahulu!', 'warning');
+      Swal.fire({ title: 'Menyimpan Key...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+
+      google.script.run
+        .withSuccessHandler(function(msg) {
+          Swal.fire('Berhasil', msg, 'success');
+          checkGeminiKeyStatus();
+        })
+        .withFailureHandler(function(err) { Swal.fire('Gagal', err.message, 'error'); })
+        .saveGeminiApiKey(key);
+    }
+
+    function togglePostTypeFields() {
+      var postType = document.getElementById('tugasType').value;
+      document.querySelectorAll('.field-nilai-tenggat').forEach(function(el) {
+        el.style.display = (postType === 'MATERIAL') ? 'none' : '';
+      });
+    }
+
+    function toggleAttachmentFields() {
+      var selectedRadio = document.querySelector('input[name="attachmentType"]:checked');
+      if (!selectedRadio) return;
+      var type = selectedRadio.value;
+      document.getElementById('fieldAttachLink').classList.toggle('d-none', type !== 'LINK');
+      document.getElementById('fieldAttachFile').classList.toggle('d-none', type !== 'FILE');
+    }
+
+    function toggleForumAttachFields() {
+      var selectedRadio = document.querySelector('input[name="forumAttachType"]:checked');
+      if (!selectedRadio) return;
+      var type = selectedRadio.value;
+      document.getElementById('fieldForumAttachLink').classList.toggle('d-none', type !== 'LINK');
+      document.getElementById('fieldForumAttachFile').classList.toggle('d-none', type !== 'FILE');
+    }
+
+    function applyTemplate(type) {
+      var targetInput = document.getElementById('kunciText');
+      var templates = {
+        praktek: "Evaluasi laporan/bukti praktik siswa (Total Nilai Maksimal: 100):\n1. Identitas & Keaslian Bukti Kerja (20 Poin): Foto/screenshot asli milik siswa.\n2. Kelengkapan Prosedur & Konfigurasi (50 Poin): Alur kerja, perintah/parameter, dan hasil pengujian sesuai instruksi.\n3. Analisis & Kesimpulan (30 Poin): Penjelasan hasil akhir logis dan sesuai standar.",
+        essay: "Evaluasi jawaban uraian siswa (Total Nilai Maksimal: 100):\n- Skor 100: Menjawab seluruh konsep kunci secara lengkap dan tepat.\n- Skor 75: Menjawab sebagian besar konsep kunci namun kurang detail.\n- Skor 50: Hanya memuat sebagian kecil konsep kunci.\n- Skor 0: Tidak relevan / kosong.",
+        pg: "Cocokkan jawaban pilihan ganda siswa dengan kunci jawaban berikut (Total 100):\n1. A | 2. C | 3. B | 4. D | 5. A\nSetiap nomor benar bernilai 20 poin.",
+        rangkuman: "Evaluasi foto catatan rangkuman siswa di buku tulis (Total 100):\n1. Kelengkapan Poin Materi (60 Poin): Memuat pengertian, klasifikasi, dan contoh.\n2. Kerapihan & Keterbacaan Tulisan (40 Poin): Tulisan rapi, terstruktur, dan jelas terbaca."
+      };
+      if (templates[type]) targetInput.value = templates[type];
+    }
+
+    function showCourses(courses) {
+      var select = document.getElementById('courseSelect');
+      select.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>';
+      if (Array.isArray(courses)) {
+        courses.forEach(function(c) {
+          var name = c.name + (c.section ? ' (' + c.section + ')' : '');
+          select.innerHTML += '<option value="' + c.id + '">' + name + '</option>';
+        });
+      }
+    }
+
+    function loadCoursework() {
+      var courseId = document.getElementById('courseSelect').value;
+      if (!courseId) return;
+      google.script.run.withSuccessHandler(showWork).getCoursework(courseId);
+      google.script.run.withSuccessHandler(showTopics).getClassroomTopics(courseId);
+    }
+
+    function showTopics(topics) {
+      var globalTopicSelect = document.getElementById('globalTopicSelect');
+      globalTopicSelect.innerHTML = '<option value="">-- Semua Topik / Tanpa Topik --</option>';
+      if (Array.isArray(topics)) {
+        topics.forEach(function(t) {
+          globalTopicSelect.innerHTML += '<option value="' + t + '">' + t + '</option>';
+        });
+      }
+    }
+
+    function showWork(works) {
+      window.globalWorksData = works || [];
+      filterCourseworkByTopic();
+    }
+
+    function filterCourseworkByTopic() {
+      var selectedTopic = document.getElementById('globalTopicSelect').value.trim().toLowerCase();
+      var workSelect = document.getElementById('workSelect');
+      var presensiWorkSelect = document.getElementById('presensiWorkSelect');
+
+      var presensiList = window.globalWorksData.filter(function(w) {
+        var titleLower = String(w.title || "").trim().toLowerCase();
+        if (!titleLower.startsWith("presensi")) return false;
+        if (selectedTopic !== "") {
+          var itemTopic = String(w.topicName || "").trim().toLowerCase();
+          return titleLower.includes(selectedTopic) || itemTopic === selectedTopic;
+        }
+        return true;
+      });
+
+      var tugasList = window.globalWorksData.filter(function(w) {
+        var titleLower = String(w.title || "").trim().toLowerCase();
+        if (titleLower.startsWith("presensi")) return false;
+        if (selectedTopic !== "") {
+          var itemTopic = String(w.topicName || "").trim().toLowerCase();
+          return itemTopic === selectedTopic;
+        }
+        return true;
+      });
+
+      var populate = function(el, list, defText, emptyText) {
+        if (!el) return;
+        el.innerHTML = '';
+        if (list.length > 0) {
+          el.innerHTML = '<option value="">' + defText + '</option>';
+          list.forEach(function(w) {
+            var opt = document.createElement('option');
+            opt.value = String(w.id);
+            opt.textContent = w.title;
+            el.appendChild(opt);
+          });
+        } else {
+          el.innerHTML = '<option value="">' + emptyText + '</option>';
+        }
+      };
+
+      populate(presensiWorkSelect, presensiList, "-- Pilih Tugas Presensi (" + presensiList.length + ") --", "-- Tidak ada presensi pada topik ini --");
+      populate(workSelect, tugasList, "-- Pilih Tugas / Penugasan (" + tugasList.length + ") --", "-- Tidak ada tugas pada topik ini --");
+      document.getElementById('soalText').value = '';
+    }
+
+    function autoFillDescription() {
+      var workId = document.getElementById('workSelect').value;
+      var selectedWork = window.globalWorksData.find(function(w) { return String(w.id) === String(workId); });
+      if (selectedWork) document.getElementById('soalText').value = selectedWork.description || '';
+    }
+
+    // ========================================================================
+    // GENERATOR KUIS AI (4 JENIS SOAL TERPISAH)
+    // ========================================================================
+
+    function updateTotalSoalInfo() {
+      var pg = parseInt(document.getElementById('jmlSoalPG').value, 10) || 0;
+      var komp = parseInt(document.getElementById('jmlSoalKompleks').value, 10) || 0;
+      var bs = parseInt(document.getElementById('jmlSoalBS').value, 10) || 0;
+      var esai = parseInt(document.getElementById('jmlSoalEsai').value, 10) || 0;
+      var total = pg + komp + bs + esai;
+      document.getElementById('totalSoalBadge').textContent =
+        "Total Rencana Soal: " + total + " Soal (PG: " + pg + ", Kompleks: " + komp + ", B/S: " + bs + ", Esai: " + esai + ")";
+    }
+
+    function generateSoalViaGemini() {
+      var tpAtp = document.getElementById('genTpAtp').value.trim();
+      var counts = {
+        pg: parseInt(document.getElementById('jmlSoalPG').value, 10) || 0,
+        kompleks: parseInt(document.getElementById('jmlSoalKompleks').value, 10) || 0,
+        bs: parseInt(document.getElementById('jmlSoalBS').value, 10) || 0,
+        esai: parseInt(document.getElementById('jmlSoalEsai').value, 10) || 0
+      };
+
+      var total = counts.pg + counts.kompleks + counts.bs + counts.esai;
+      if (!tpAtp) return Swal.fire('Peringatan', 'Isi Tujuan Pembelajaran (TP) / ATP terlebih dahulu!', 'warning');
+      if (total <= 0) return Swal.fire('Peringatan', 'Masukkan minimal 1 soal pada salah satu bentuk soal!', 'warning');
+
+      Swal.fire({
+        title: 'Generating ' + total + ' Soal AI...',
+        text: 'Menyusun soal PG, PG Kompleks, Benar/Salah & Uraian...',
+        allowOutsideClick: false,
+        didOpen: function() { Swal.showLoading(); }
+      });
+
+      google.script.run
+        .withSuccessHandler(function(response) {
+          if (response && response.success) {
+            Swal.fire('Berhasil!', 'Soal campuran berhasil dibuat oleh Gemini AI.', 'success');
+            generatedQuestionsData = response.data || [];
+            renderPreviewSoal(generatedQuestionsData);
+          } else {
+            Swal.fire('Gagal AI', response ? response.message : 'Respon kosong dari server', 'error');
+          }
+        })
+        .withFailureHandler(function(err) { Swal.fire('Error Server', err.message, 'error'); })
+        .generateQuizMultiTypeFromGemini(tpAtp, counts);
+    }
+
+    function getBadgeTipeSoal(tipe) {
+      switch ((tipe || "PG").toUpperCase()) {
+        case "COMPLEX": return '<span class="badge bg-success">☑️ PG Kompleks (>1 Jawaban)</span>';
+        case "TRUEFALSE": return '<span class="badge bg-warning text-dark">⚖️ PG Kompleks Benar/Salah</span>';
+        case "ESSAY": return '<span class="badge bg-info text-dark">✍️ Uraian / Esai</span>';
+        default: return '<span class="badge bg-primary">📝 Pilihan Ganda (A-E)</span>';
+      }
+    }
+
+    function renderPreviewSoal(questions) {
+      var container = document.getElementById('containerSoalList');
+      container.innerHTML = '';
+
+      if (!questions || questions.length === 0) {
+        container.innerHTML = '<div class="alert alert-warning">Tidak ada soal yang dihasilkan.</div>';
+        return;
+      }
+
+      var controlHTML = '<div class="d-flex justify-content-between align-items-center mb-3 bg-white p-2 border rounded shadow-sm">' +
+          '<div>' +
+            '<button class="btn btn-sm btn-outline-secondary me-2" onclick="toggleSelectAllSoal(true)">✅ Pilih Semua Soal</button>' +
+            '<button class="btn btn-sm btn-outline-secondary" onclick="toggleSelectAllSoal(false)">❌ Hapus Semua Pilihan</button>' +
+          '</div>' +
+          '<span class="badge bg-info text-dark" id="selectedCountBadge">Dipilih: ' + questions.length + ' / ' + questions.length + ' Soal</span>' +
+        '</div>';
+
+      container.innerHTML = controlHTML;
+
+      questions.forEach(function(q, idx) {
+        var qTipe = (q.tipe || "PG").toUpperCase();
+        var questionText = q.question || q.soal || '';
+        var imageUrlText = q.imageUrl || '';
+        var ansArray = Array.isArray(q.correctAnswers) ? q.correctAnswers : [];
+
+        if (typeof q.selected === 'undefined') q.selected = true;
+
+        var optionsHTML = '';
+        var optionsArray = q.options || [];
+
+        if ((qTipe === 'PG' || qTipe === 'COMPLEX' || qTipe === 'TRUEFALSE') && Array.isArray(optionsArray)) {
+          var inputType = (qTipe === 'COMPLEX') ? 'checkbox' : 'radio';
+
+          optionsArray.forEach(function(opt, oIdx) {
+            var optText = typeof opt === 'object' ? (opt.text || '') : String(opt);
+            var optLetter = optText.trim().charAt(0).toUpperCase();
+
+            var isCorrect = ansArray.some(function(a) {
+              var cleanA = String(a).trim();
+              return cleanA.toLowerCase() === optText.trim().toLowerCase() ||
+                     (cleanA.length === 1 && cleanA.toUpperCase() === optLetter) ||
+                     optText.trim().toLowerCase().startsWith(cleanA.toLowerCase());
+            }) ? 'checked' : '';
+
+            optionsHTML += '<div class="input-group input-group-sm mb-1">' +
+                '<span class="input-group-text">' +
+                  '<input type="' + inputType + '" name="correct_' + idx + '" ' + isCorrect + ' onchange="syncCorrectAnswersFromUI(' + idx + ')">' +
+                '</span>' +
+                '<input type="text" class="form-control opt-text-' + idx + '" value="' + optText.replace(/"/g, '&quot;') + '" onchange="updateOptionText(' + idx + ', ' + oIdx + ', this.value)">' +
+              '</div>';
+          });
+        } else if (qTipe === 'ESSAY') {
+          var kunciEsai = ansArray.join("\n");
+          optionsHTML += '<div class="mt-2">' +
+              '<label class="form-label small fw-bold text-success">🔑 Kunci / Pedoman Penilaian Uraian:</label>' +
+              '<textarea class="form-control form-control-sm" rows="2" onchange="updateEssayAnswer(' + idx + ', this.value)">' + kunciEsai + '</textarea>' +
+            '</div>';
+        }
+
+        var isChecked = q.selected ? 'checked' : '';
+        var cardBorderClass = q.selected ? 'border-success' : 'border-secondary opacity-75';
+
+        container.innerHTML += '<div class="card p-3 mb-3 bg-light ' + cardBorderClass + '" id="soalCard_' + idx + '">' +
+            '<div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom flex-wrap gap-2">' +
+              '<div>' +
+                '<span class="fw-bold text-primary fs-6 me-2">Soal #' + (idx + 1) + '</span>' +
+                getBadgeTipeSoal(qTipe) +
+              '</div>' +
+              '<div class="form-check form-switch">' +
+                '<input class="form-check-input" type="checkbox" id="checkSoal_' + idx + '" ' + isChecked + ' onchange="toggleSingleSoalSelection(' + idx + ', this.checked)">' +
+                '<label class="form-check-label fw-bold ' + (q.selected ? 'text-success' : 'text-muted') + '" id="labelCheck_' + idx + '" for="checkSoal_' + idx + '">' + (q.selected ? 'Pilih Soal Ini' : 'Abaikan') + '</label>' +
+              '</div>' +
+            '</div>' +
+            '<textarea class="form-control mb-2" rows="2" onchange="updateQuestionText(' + idx + ', this.value)">' + questionText + '</textarea>' +
+            '<div class="mb-2">' +
+              '<label class="form-label small fw-bold text-secondary">🖼️ Link / ID Gambar Google Drive (Opsional):</label>' +
+              '<input type="text" class="form-control form-control-sm" value="' + imageUrlText + '" placeholder="[https://drive.google.com/file/d/](https://drive.google.com/file/d/)..." onchange="updateQuestionImage(' + idx + ', this.value)">' +
+            '</div>' +
+            optionsHTML +
+          '</div>';
+      });
+
+      updateSelectedCountBadge();
+      document.getElementById('previewSoalCard').classList.remove('d-none');
+    }
+
+    function syncCorrectAnswersFromUI(qIdx) {
+      var inputs = document.querySelectorAll('input[name="correct_' + qIdx + '"]');
+      var textInputs = document.querySelectorAll('.opt-text-' + qIdx);
+      var selectedAns = [];
+      inputs.forEach(function(inp, i) {
+        if (inp.checked && textInputs[i]) {
+          selectedAns.push(textInputs[i].value.trim());
+        }
+      });
+      generatedQuestionsData[qIdx].correctAnswers = selectedAns;
+    }
+
+    function updateEssayAnswer(qIdx, val) {
+      generatedQuestionsData[qIdx].correctAnswers = [val];
+    }
+
+    function updateOptionText(qIdx, oIdx, val) {
+      generatedQuestionsData[qIdx].options[oIdx] = val;
+      syncCorrectAnswersFromUI(qIdx);
+    }
+
+    function updateQuestionText(qIdx, val) { generatedQuestionsData[qIdx].question = val; }
+    function updateQuestionImage(qIdx, val) { generatedQuestionsData[qIdx].imageUrl = val; }
+
+    function toggleSingleSoalSelection(idx, isChecked) {
+      generatedQuestionsData[idx].selected = isChecked;
+      var card = document.getElementById('soalCard_' + idx);
+      var label = document.getElementById('labelCheck_' + idx);
+      if (isChecked) {
+        card.classList.remove('border-secondary', 'opacity-75');
+        card.classList.add('border-success');
+        label.className = 'form-check-label fw-bold text-success';
+        label.textContent = 'Pilih Soal Ini';
+      } else {
+        card.classList.remove('border-success');
+        card.classList.add('border-secondary', 'opacity-75');
+        label.className = 'form-check-label fw-bold text-muted';
+        label.textContent = 'Abaikan';
+      }
+      updateSelectedCountBadge();
+    }
+
+    function toggleSelectAllSoal(status) {
+      generatedQuestionsData.forEach(function(q, idx) {
+        q.selected = status;
+        var chk = document.getElementById('checkSoal_' + idx);
+        if (chk) {
+          chk.checked = status;
+          toggleSingleSoalSelection(idx, status);
+        }
+      });
+    }
+
+    function updateSelectedCountBadge() {
+      var selectedCount = generatedQuestionsData.filter(function(q) { return q.selected; }).length;
+      var badge = document.getElementById('selectedCountBadge');
+      if (badge) badge.textContent = 'Dipilih: ' + selectedCount + ' / ' + generatedQuestionsData.length + ' Soal';
+    }
+
+    function eksporKeGoogleFormAndClassroom() {
+      var courseSelect = document.getElementById('courseSelect');
+      var courseId = courseSelect.value;
+      var judul = document.getElementById('genJudulKuis').value.trim();
+      var topik = document.getElementById('globalTopicSelect').value;
+      var dueDate = document.getElementById('genDueDate').value;
+      var dueTime = document.getElementById('genDueTime').value;
+
+      if (!courseId) return Swal.fire('Peringatan', 'Pilih Kelas/Mata Pelajaran di bagian atas terlebih dahulu!', 'warning');
+      if (!judul) return Swal.fire('Peringatan', 'Isi Judul Kuis terlebih dahulu!', 'warning');
+
+      var filteredQuestions = generatedQuestionsData.filter(function(q) { return q.selected === true; });
+      if (filteredQuestions.length === 0) {
+        return Swal.fire('Peringatan', 'Pilih minimal 1 soal untuk diekspor!', 'warning');
+      }
+
+      var payload = {
+        courseId: courseId,
+        title: judul,
+        description: 'Silakan kerjakan kuis evaluasi berikut melalui link Google Form yang tersedia.',
+        topicName: topik,
+        dueDate: dueDate,
+        dueTime: dueTime,
+        questions: filteredQuestions
+      };
+
+      Swal.fire({
+        title: 'Menerbitkan Google Form...',
+        text: 'Membuat Google Form dengan ' + filteredQuestions.length + ' soal campuran...',
+        allowOutsideClick: false,
+        didOpen: function() { Swal.showLoading(); }
+      });
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            Swal.fire({
+              title: 'Berhasil Diterbitkan!',
+              html: res.message + '<br><br><a href="' + res.formUrl + '" target="_blank" class="btn btn-sm btn-outline-primary">🔗 Buka Form Kuis</a>',
+              icon: 'success'
+            });
+            document.getElementById('previewSoalCard').classList.add('d-none');
+            loadCoursework();
+          } else {
+            Swal.fire('Gagal Ekspor', res ? res.message : 'Error tidak diketahui', 'error');
+          }
+        })
+        .withFailureHandler(function(err) { Swal.fire('Error Server', err.message, 'error'); })
+        .createFormAndPublishToClassroom(payload);
+    }
+
+    // ========================================================================
+    // KOREKSI AI MULTIMODAL
+    // ========================================================================
+
+    function openPreview(fileId, fileName) {
+      if (!fileId) return Swal.fire('Peringatan', 'Siswa tidak memiliki file lampiran.', 'warning');
+      document.getElementById('previewTitle').innerText = "Preview File: " + fileName;
+      document.getElementById('previewFrame').src = "[https://drive.google.com/file/d/](https://drive.google.com/file/d/)" + fileId + "/preview";
+      previewModal.show();
+    }
+
+    function startProcessing() {
+      var courseId = document.getElementById('courseSelect').value;
+      var workId = document.getElementById('workSelect').value;
+      var kunci = document.getElementById('kunciText').value.trim();
+
+      if (!courseId || !workId || !kunci) {
+        return Swal.fire('Peringatan', 'Lengkapi kelas, tugas, dan kunci jawaban / indikator penilaian!', 'warning');
+      }
+
+      document.getElementById('loading').classList.remove('d-none');
+      document.getElementById('batchSaveContainer').classList.add('d-none');
+      document.getElementById('results').innerHTML = '';
+      document.getElementById('btnProcess').disabled = true;
+
+      google.script.run
+        .withSuccessHandler(function(list) {
+          studentsList = list || [];
+          if (studentsList.length === 0) {
+            document.getElementById('loading').classList.add('d-none');
+            document.getElementById('btnProcess').disabled = false;
+            return Swal.fire('Info', 'Tidak ada data siswa pada tugas ini.', 'info');
+          }
+          currentIndex = 0;
+          processNextStudent();
+        })
+        .withFailureHandler(function(err) {
+          document.getElementById('loading').classList.add('d-none');
+          document.getElementById('btnProcess').disabled = false;
+          Swal.fire('Error', err.message, 'error');
+        })
+        .getSubmissionsList(courseId, workId);
+    }
+
+    function processNextStudent() {
+      if (currentIndex >= studentsList.length) {
+        document.getElementById('loading').classList.add('d-none');
+        document.getElementById('btnProcess').disabled = false;
+        document.getElementById('batchSaveContainer').classList.remove('d-none');
+        return Swal.fire('Selesai!', 'Semua kiriman siswa telah berhasil dievaluasi.', 'success');
+      }
+
+      var currentStudent = studentsList[currentIndex];
+      document.getElementById('progressText').innerText =
+        "Memproses Siswa #" + currentStudent.no + " dari " + studentsList.length +
+        " (" + currentStudent.studentName + " - " + (currentStudent.fileName || 'Tanpa File') + ")...";
+
+      var soal = document.getElementById('soalText').value;
+      var kunci = document.getElementById('kunciText').value;
+      var forceRegrade = document.getElementById('chkForceRegrade').checked;
+
+      var isTimedOut = false;
+      var timeoutTimer = setTimeout(function() {
+        isTimedOut = true;
+        appendCardResult({
+          no: currentStudent.no,
+          studentName: currentStudent.studentName,
+          submissionId: currentStudent.submissionId,
+          fileId: currentStudent.fileId,
+          fileName: currentStudent.fileName,
+          analysis: "NILAI: 0\nSTATUS: Timeout\nEVALUASI: [TIMEOUT] Pemrosesan melebihi 2 menit.\nFEEDBACK: Periksa manual."
+        });
+        currentIndex++;
+        processNextStudent();
+      }, 120000);
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (isTimedOut) return;
+          clearTimeout(timeoutTimer);
+          appendCardResult(result);
+          currentIndex++;
+          processNextStudent();
+        })
+        .withFailureHandler(function(err) {
+          if (isTimedOut) return;
+          clearTimeout(timeoutTimer);
+          appendCardResult({
+            no: currentStudent.no,
+            studentName: currentStudent.studentName,
+            submissionId: currentStudent.submissionId,
+            fileId: currentStudent.fileId,
+            fileName: currentStudent.fileName,
+            analysis: "NILAI: 0\nSTATUS: Error\nEVALUASI: " + err.message + "\nFEEDBACK: Periksa manual."
+          });
+          currentIndex++;
+          processNextStudent();
+        })
+        .processSingleStudent(currentStudent, soal, kunci, forceRegrade);
+    }
+
+    function appendCardResult(item) {
+      var extractedGrade = "";
+      var gradeMatch = item.analysis.match(/(?:NILAI|\*\*NILAI\*\*):\s*(\d+)/i);
+      if (gradeMatch) extractedGrade = gradeMatch[1];
+
+      var extractedFeedback = "";
+      var feedbackMatch = item.analysis.match(/(?:FEEDBACK|\*\*FEEDBACK\*\*):\s*([\s\S]*?)$/i);
+      if (feedbackMatch) extractedFeedback = feedbackMatch[1].trim();
+
+      var container = document.getElementById('results');
+      var studentDisplayName = item.studentName || ('Siswa #' + item.no);
+      
+      var cardHTML = '<div class="card shadow-sm mb-3 student-card" id="card-' + item.no + '" data-submission-id="' + item.submissionId + '">' +
+          '<div class="card-header bg-dark text-white d-flex justify-content-between align-items-center flex-wrap gap-2">' +
+            '<span class="student-name-text"><strong>' + studentDisplayName + '</strong></span>' +
+            '<span class="badge bg-primary file-badge" onclick="openPreview(\'' + item.fileId + '\', \'' + item.fileName + '\')">📁 File: ' + (item.fileName || 'Tanpa Lampiran') + '</span>' +
+          '</div>' +
+          '<div class="card-body">' +
+            '<pre class="mb-3">' + item.analysis + '</pre><hr>' +
+            '<div class="row g-2 align-items-center bg-light p-2 rounded border">' +
+              '<div class="col-md-3">' +
+                '<label class="form-label mb-0 fw-bold">Nilai Akhir (0-100):</label>' +
+                '<input type="number" id="grade-' + item.no + '" class="form-control form-control-sm grade-input" value="' + extractedGrade + '">' +
+              '</div>' +
+              '<div class="col-md-6">' +
+                '<label class="form-label mb-0 fw-bold">Catatan / Feedback:</label>' +
+                '<input type="text" id="note-' + item.no + '" class="form-control form-control-sm note-input" value="' + extractedFeedback.replace(/"/g, '&quot;') + '">' +
+              '</div>' +
+              '<div class="col-md-3 d-flex align-items-end">' +
+                '<button class="btn btn-success btn-sm w-100 mt-3 mt-md-0" onclick="sendToClassroom(' + item.no + ', \'' + item.submissionId + '\', \'' + studentDisplayName.replace(/'/g, "\\'") + '\')">📤 Simpan & Kirim</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      
+      container.innerHTML += cardHTML;
+      document.getElementById('batchSaveContainer').classList.remove('d-none');
+    }
+
+    function sendToClassroom(no, submissionId, studentName) {
+      var courseId = document.getElementById('courseSelect').value;
+      var courseworkId = document.getElementById('workSelect').value;
+      var grade = document.getElementById('grade-' + no).value;
+      var note = document.getElementById('note-' + no).value;
+      var targetCol = document.getElementById('globalTargetCol').value;
+
+      if (!grade) return Swal.fire('Peringatan', 'Masukkan angka nilai terlebih dahulu!', 'warning');
+
+      Swal.fire({ title: 'Menyimpan Nilai...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+      google.script.run
+        .withSuccessHandler(function(msg) {
+          Swal.fire('Berhasil!', msg, 'success');
+          document.getElementById('card-' + no).classList.add('border-success');
+        })
+        .withFailureHandler(function(err) { Swal.fire('Gagal', err.message, 'error'); })
+        .simpanNilaiSiswaToSheet(courseId, courseworkId, submissionId, grade, note, studentName, targetCol);
+    }
+
+    function prosesSimpanSemuaToSheet() {
+      var targetCol = document.getElementById('globalTargetCol').value;
+      var courseId = document.getElementById('courseSelect').value;
+      var courseworkId = document.getElementById('workSelect').value;
+      var dataNilaiSiswa = [];
+      var studentCards = document.querySelectorAll('.student-card');
+
+      studentCards.forEach(function(card) {
+        var nameEl = card.querySelector('.student-name-text');
+        var gradeEl = card.querySelector('.grade-input');
+        var noteEl = card.querySelector('.note-input');
+        if (nameEl && gradeEl && gradeEl.value !== '') {
+          dataNilaiSiswa.push({
+            studentName: nameEl.innerText.trim(),
+            grade: gradeEl.value,
+            commentText: noteEl ? noteEl.value : ''
+          });
+        }
+      });
+
+      if (dataNilaiSiswa.length === 0) return Swal.fire('Peringatan', 'Tidak ada data nilai untuk disimpan!', 'warning');
+      Swal.fire({ title: 'Menyimpan Semua Nilai...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            Swal.fire('Berhasil!', res.message, 'success');
+            studentCards.forEach(function(c) { c.classList.add('border-success'); });
+          } else {
+            Swal.fire('Gagal Simpan', res ? res.message : 'Error', 'error');
+          }
+        })
+        .simpanSemuaNilaiToSheet(courseId, courseworkId, dataNilaiSiswa, targetCol);
+    }
+
+    function prosesKirimSemuaToClassroom() {
+      var targetCol = document.getElementById('globalTargetCol').value;
+      var courseId = document.getElementById('courseSelect').value;
+      var courseworkId = document.getElementById('workSelect').value;
+      var dataKirimSiswa = [];
+      var studentCards = document.querySelectorAll('.student-card');
+
+      studentCards.forEach(function(card) {
+        var nameEl = card.querySelector('.student-name-text');
+        var gradeEl = card.querySelector('.grade-input');
+        var noteEl = card.querySelector('.note-input');
+        var subId = card.getAttribute('data-submission-id');
+        if (nameEl && gradeEl && gradeEl.value !== '' && subId) {
+          dataKirimSiswa.push({
+            submissionId: subId,
+            studentName: nameEl.innerText.trim(),
+            grade: gradeEl.value,
+            commentText: noteEl ? noteEl.value : ''
+          });
+        }
+      });
+
+      if (dataKirimSiswa.length === 0) return Swal.fire('Peringatan', 'Tidak ada data nilai untuk dikirim!', 'warning');
+      Swal.fire({ title: 'Mengirim Massal ke Classroom...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            Swal.fire('Berhasil Ditransfer!', res.message, 'success');
+            studentCards.forEach(function(c) { c.classList.add('border-success'); });
+          } else {
+            Swal.fire('Gagal Mengirim', res ? res.message : 'Error', 'error');
+          }
+        })
+        .kirimSemuaNilaiToClassroom(courseId, courseworkId, dataKirimSiswa, targetCol);
+    }
+
+    // ========================================================================
+    // PRESENSI, POSTING TUGAS, FORUM & IMPOR NILAI
+    // ========================================================================
+
+    function submitPresensi(event) {
+      if (event) event.preventDefault();
+      var courseId = document.getElementById('courseSelect').value;
+      var mapelName = document.getElementById('globalTopicSelect').value;
+      var tanggalString = document.getElementById('presensiTanggal').value;
+      var jamTutupString = document.getElementById('presensiJam').value;
+
+      if (!courseId || !mapelName || !tanggalString || !jamTutupString) {
+        return Swal.fire('Data Belum Lengkap', 'Pilih Kelas & Nama Mata Pelajaran (Topik) di atas, serta lengkapi tanggal & jam!', 'warning');
+      }
+
+      Swal.fire({ title: 'Menerbitkan Presensi...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+      google.script.run
+        .withSuccessHandler(function(res) { Swal.fire('Berhasil!', res, 'success'); loadCoursework(); })
+        .withFailureHandler(function(err) { Swal.fire('Gagal', err.message, 'error'); })
+        .prosesTerbitPresensi(courseId, mapelName, tanggalString, jamTutupString);
+    }
+
+    function tutupPresensi() {
+      var courseId = document.getElementById('courseSelect').value;
+      var courseworkId = document.getElementById('presensiWorkSelect').value;
+      var targetCol = document.getElementById('presensiTargetCol').value;
+
+      if (!courseId || !courseworkId) {
+        return Swal.fire('Peringatan', 'Pilih Kelas dan Judul Tugas Presensi terlebih dahulu!', 'warning');
+      }
+
+      Swal.fire({ title: 'Memproses & Merekap Presensi...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            Swal.fire('Selesai!', res.message, 'success');
+            showRekapTable(res.rekapData);
+          } else {
+            Swal.fire('Gagal', res ? res.message : 'Error', 'error');
+          }
+        })
+        .closeAndMovePresensi(courseId, courseworkId, targetCol);
+    }
+
+    function showRekapTable(data) {
+      var tbody = document.getElementById('rekapTableBody');
+      tbody.innerHTML = '';
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Tidak ada data kiriman.</td></tr>';
+      } else {
+        data.forEach(function(d) {
+          var badge = d.status === 'HADIR' ? 'bg-success' : (d.status === 'SAKIT / IZIN' ? 'bg-warning text-dark' : 'bg-danger');
+          var link = (d.lampiran && d.lampiran !== '-') ? '<a href="' + d.lampiran + '" target="_blank" class="btn btn-sm btn-outline-primary">📄 Lihat Surat</a>' : '-';
+          tbody.innerHTML += '<tr><td>' + d.no + '</td><td><b>' + d.studentName + '</b></td><td><span class="badge ' + badge + '">' + d.status + '</span></td><td>' + link + '</td></tr>';
+        });
+      }
+      document.getElementById('rekapPresensiArea').classList.remove('d-none');
+    }
+
+    function prosesImporNilaiClassroom() {
+      var courseId = document.getElementById('courseSelect').value;
+      var workId = document.getElementById('workSelect').value;
+      var targetCol = document.getElementById('globalTargetCol').value;
+      if (!courseId || !workId) return Swal.fire('Peringatan', 'Pilih Kelas dan Judul Tugas terlebih dahulu!', 'warning');
+
+      Swal.fire({ title: 'Mengambil Nilai...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+      google.script.run
+        .withSuccessHandler(function(res) {
+          Swal.fire(res.success ? 'Berhasil Impor!' : 'Gagal Impor', res.message, res.success ? 'success' : 'error');
+        })
+        .imporNilaiDariClassroom(courseId, workId, targetCol);
+    }
+
+    function prosesImporNilaiForm() {
+      var targetCol = document.getElementById('globalTargetCol').value;
+      Swal.fire({
+        title: 'Impor dari Google Form',
+        text: 'Masukkan URL/Link Google Form kuis yang ingin ditarik nilainya:',
+        input: 'url',
+        inputPlaceholder: '[https://docs.google.com/forms/d/e/.../viewform](https://docs.google.com/forms/d/e/.../viewform)',
+        showCancelButton: true,
+        confirmButtonText: 'Tarik Nilai',
+        cancelButtonText: 'Batal'
+      }).then((result) => {
+        if (result.isConfirmed && result.value) {
+          Swal.fire({ title: 'Membaca Nilai Form...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+          google.script.run
+            .withSuccessHandler(function(res) {
+              Swal.fire(res.success ? 'Berhasil Impor!' : 'Gagal Impor', res.message, res.success ? 'success' : 'error');
+            })
+            .imporNilaiLangsungDariForm(result.value, targetCol);
+        }
+      });
+    }
+
+    function submitTugasBaru(e) {
+      e.preventDefault();
+      var courseId = document.getElementById('courseSelect').value;
+      if (!courseId) return Swal.fire('Peringatan', 'Pilih Kelas terlebih dahulu di bagian atas!', 'warning');
+
+      var attachType = document.querySelector('input[name="attachmentType"]:checked').value;
+      var linkUrl = document.getElementById('tugasLinkUrl').value.trim();
+      var fileInput = document.getElementById('tugasFileInput');
+
+      var payload = {
+        courseId: courseId,
+        postType: document.getElementById('tugasType').value,
+        title: document.getElementById('tugasJudul').value,
+        description: document.getElementById('tugasInstruksi').value,
+        topicName: document.getElementById('globalTopicSelect').value,
+        dueDate: document.getElementById('tugasDueDate').value,
+        dueTime: document.getElementById('tugasDueTime').value,
+        maxPoints: document.getElementById('tugasPoin').value,
+        attachmentType: attachType,
+        linkUrl: linkUrl
+      };
+
+      if (attachType === 'FILE' && fileInput.files.length > 0) {
+        var file = fileInput.files[0];
+        var reader = new FileReader();
+        Swal.fire({ title: 'Mengunggah File & Menerbitkan...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+        reader.onload = function(evt) {
+          payload.fileData = { base64: evt.target.result.split(',')[1], mimeType: file.type, fileName: file.name };
+          google.script.run.withSuccessHandler(function(res) {
+            Swal.fire(res.success ? 'Berhasil!' : 'Gagal', res.message, res.success ? 'success' : 'error');
+            if (res.success) { document.getElementById('formInputTugas').reset(); togglePostTypeFields(); toggleAttachmentFields(); loadCoursework(); }
+          }).createNewCoursework(payload);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        Swal.fire({ title: 'Menerbitkan Postingan...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+        google.script.run.withSuccessHandler(function(res) {
+          Swal.fire(res.success ? 'Berhasil!' : 'Gagal', res.message, res.success ? 'success' : 'error');
+          if (res.success) { document.getElementById('formInputTugas').reset(); togglePostTypeFields(); toggleAttachmentFields(); loadCoursework(); }
+        }).createNewCoursework(payload);
+      }
+    }
+
+    function submitForumBaru(e) {
+      e.preventDefault();
+      var courseId = document.getElementById('courseSelect').value;
+      if (!courseId) return Swal.fire('Peringatan', 'Pilih Kelas terlebih dahulu di bagian atas!', 'warning');
+
+      var attachType = document.querySelector('input[name="forumAttachType"]:checked').value;
+      var payload = {
+        courseId: courseId,
+        text: document.getElementById('forumText').value.trim(),
+        attachmentType: attachType,
+        linkUrl: document.getElementById('forumLinkUrl').value.trim()
+      };
+
+      var fileInput = document.getElementById('forumFileInput');
+      if (attachType === 'FILE' && fileInput.files.length > 0) {
+        var file = fileInput.files[0];
+        var reader = new FileReader();
+        Swal.fire({ title: 'Mengunggah File & Memposting...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+        reader.onload = function(evt) {
+          payload.fileData = { base64: evt.target.result.split(',')[1], mimeType: file.type, fileName: file.name };
+          google.script.run.withSuccessHandler(function(res) {
+            Swal.fire(res.success ? 'Berhasil!' : 'Gagal', res.message, res.success ? 'success' : 'error');
+            if (res.success) { document.getElementById('formInputForum').reset(); toggleForumAttachFields(); }
+          }).postAnnouncementToClassroom(payload);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        Swal.fire({ title: 'Memposting ke Forum...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+        google.script.run.withSuccessHandler(function(res) {
+          Swal.fire(res.success ? 'Berhasil!' : 'Gagal', res.message, res.success ? 'success' : 'error');
+          if (res.success) { document.getElementById('formInputForum').reset(); toggleForumAttachFields(); }
+        }).postAnnouncementToClassroom(payload);
+      }
+    }
+  </script>
+</body>
+</html>
