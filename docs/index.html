@@ -33,6 +33,14 @@
     #generate-kuis-tab.active { background-color: #ce93d8 !important; }
     #forum-tab { background-color: #e0f7fa !important; }
     #forum-tab.active { background-color: #80deea !important; }
+    .soal-type-card {
+      transition: all 0.2s ease-in-out;
+      border-width: 1.5px;
+    }
+    .soal-type-card:focus-within {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
   </style>
 </head>
 <body>
@@ -295,40 +303,92 @@
           </div>
         </div>
 
-        <!-- TAB 4: GENERATOR KUIS AI -->
+        <!-- TAB 4: GENERATOR KUIS AI (REVISI KOMPOSISI SOAL CAMPURAN) -->
         <div class="tab-pane fade" id="generate-kuis-pane">
           <div class="card p-4 shadow-sm border-success">
-            <h5 class="text-success mb-3">🧩 Generator Kuis AI & Google Form</h5>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+              <h5 class="text-success mb-0">🧩 Generator Kuis AI & Google Form (Soal Campuran)</h5>
+              <span id="badgeTotalSoal" class="badge bg-success fs-6 px-3 py-2">Total: 10 Soal</span>
+            </div>
+
             <div class="mb-3">
               <label class="form-label fw-bold">Judul Kuis / Google Form <span class="text-danger">*</span>:</label>
-              <input type="text" id="genJudulKuis" class="form-control" placeholder="Contoh: Kuis Harian 1">
+              <input type="text" id="genJudulKuis" class="form-control" placeholder="Contoh: Penilaian Sumatif Akhir Semester (PSAS)">
             </div>
+
             <div class="mb-3">
               <label class="form-label fw-bold">Materi / Tujuan Pembelajaran (TP/ATP) <span class="text-danger">*</span>:</label>
-              <textarea id="genTpAtp" class="form-control" rows="4"></textarea>
+              <textarea id="genTpAtp" class="form-control" rows="4" placeholder="Tuliskan ringkasan materi, kisi-kisi, atau Tujuan Pembelajaran (TP/ATP)..."></textarea>
             </div>
-            <div class="row g-3 mb-3">
-              <div class="col-md-6">
-                <label class="form-label fw-bold">Bentuk Soal:</label>
-                <select id="genTipeSoal" class="form-select">
-                  <option value="PG">📝 Pilihan Ganda (A-E)</option>
-                  <option value="COMPLEX">☑️ Pilihan Ganda Kompleks (>1 Jawaban)</option>
-                  <option value="TRUEFALSE">⚖️ Benar / Salah</option>
-                  <option value="ESSAY">✍️ Uraian / Essay</option>
-                </select>
+
+            <!-- PENGATURAN JUMLAH PER BENTUK SOAL -->
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <label class="form-label fw-bold mb-0">Komposisi Jumlah Soal per Bentuk <span class="text-muted fw-normal small">(Isi 0 jika tidak digunakan)</span>:</label>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetKomposisiSoal()">Reset ke 0</button>
               </div>
-              <div class="col-md-6">
-                <label class="form-label fw-bold">Jumlah Soal:</label>
-                <input type="number" id="genJumlahSoal" class="form-control" value="5" min="1" max="50">
+
+              <div class="row g-3">
+                <!-- 1. Pilihan Ganda -->
+                <div class="col-md-6 col-lg-3">
+                  <div class="p-3 rounded border border-primary bg-primary bg-opacity-10 soal-type-card h-100">
+                    <label for="jumlahPG" class="form-label fw-bold text-primary mb-1">
+                      📝 Pilihan Ganda (A–E)
+                    </label>
+                    <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">1 jawaban benar dari 5 opsi</small>
+                    <input type="number" id="jumlahPG" class="form-control border-primary fw-bold text-center" value="5" min="0" max="50" oninput="hitungTotalSoal()">
+                  </div>
+                </div>
+
+                <!-- 2. Pilihan Ganda Kompleks -->
+                <div class="col-md-6 col-lg-3">
+                  <div class="p-3 rounded border border-info bg-info bg-opacity-10 soal-type-card h-100">
+                    <label for="jumlahComplex" class="form-label fw-bold text-info-emphasis mb-1">
+                      ☑️ PG Banyak Pilihan
+                    </label>
+                    <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">PG Kompleks (&gt;1 jawaban benar)</small>
+                    <input type="number" id="jumlahComplex" class="form-control border-info fw-bold text-center" value="2" min="0" max="50" oninput="hitungTotalSoal()">
+                  </div>
+                </div>
+
+                <!-- 3. Pilihan Ganda Benar/Salah -->
+                <div class="col-md-6 col-lg-3">
+                  <div class="p-3 rounded border border-warning bg-warning bg-opacity-10 soal-type-card h-100">
+                    <label for="jumlahTrueFalse" class="form-label fw-bold text-warning-emphasis mb-1">
+                      ⚖️ PG Benar / Salah
+                    </label>
+                    <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">Pernyataan Benar atau Salah</small>
+                    <input type="number" id="jumlahTrueFalse" class="form-control border-warning fw-bold text-center" value="2" min="0" max="50" oninput="hitungTotalSoal()">
+                  </div>
+                </div>
+
+                <!-- 4. Esai / Uraian -->
+                <div class="col-md-6 col-lg-3">
+                  <div class="p-3 rounded border border-success bg-success bg-opacity-10 soal-type-card h-100">
+                    <label for="jumlahEssay" class="form-label fw-bold text-success mb-1">
+                      ✍️ Esai / Uraian
+                    </label>
+                    <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">Jawaban terbuka &amp; rubrik kunci</small>
+                    <input type="number" id="jumlahEssay" class="form-control border-success fw-bold text-center" value="1" min="0" max="30" oninput="hitungTotalSoal()">
+                  </div>
+                </div>
               </div>
             </div>
-            <button class="btn btn-success fw-bold" onclick="generateSoalViaGemini()">🤖 1. Generate Soal dengan AI</button>
+
+            <button id="btnGenerateKuis" class="btn btn-success fw-bold w-100 py-2" onclick="generateSoalViaGemini()">
+              🤖 1. Generate Paket Soal Campuran dengan AI
+            </button>
           </div>
 
           <div id="previewSoalCard" class="card p-4 shadow-sm border-warning d-none">
-            <h5 class="mb-3">👁️ 2. Preview Soal Sebelum Diekspor</h5>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+              <h5 class="mb-0">👁️ 2. Preview Paket Soal Sebelum Diekspor</h5>
+              <span id="previewCountBadge" class="badge bg-dark px-3 py-2">0 Soal Siap Ekspor</span>
+            </div>
             <div id="containerSoalList" class="mb-3"></div>
-            <button class="btn btn-primary fw-bold w-100" onclick="eksporKeGoogleFormAndClassroom()">🚀 3. Buat Google Form & Terbitkan ke Classroom</button>
+            <button class="btn btn-primary fw-bold w-100 py-2" onclick="eksporKeGoogleFormAndClassroom()">
+              🚀 3. Buat Google Form &amp; Terbitkan ke Classroom
+            </button>
           </div>
         </div>
 
@@ -387,6 +447,8 @@
 
     window.onload = function() {
       document.getElementById('presensiTanggal').value = new Date().toISOString().split('T')[0];
+      hitungTotalSoal();
+
       const savedKey = localStorage.getItem("GEMINI_API_KEY_GURU") || "";
       if (savedKey) {
         document.getElementById('geminiApiKey').value = savedKey;
@@ -432,7 +494,6 @@
 
       Swal.fire({ title: "Memeriksa Akun belajar.id...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
-      // Ambil profil email guru dari Google UserInfo
       const uRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
         headers: { Authorization: "Bearer " + accessToken }
       });
@@ -448,7 +509,6 @@
       document.getElementById('authHeaderBox').innerHTML =
         `<span class="badge bg-success p-2"><i class="bi bi-person-check"></i> ${email}</span>`;
 
-      // Cek apakah guru sudah pernah Sign-Up & menautkan Spreadsheet pribadinya
       const prof = await callGasApi("checkTeacherProfile", { email: email });
       Swal.close();
 
@@ -758,41 +818,161 @@
       if (res.success) loadCoursework();
     }
 
-    async function generateSoalViaGemini() {
-      const tpAtpText = document.getElementById('genTpAtp').value.trim();
-      const jumlahSoal = document.getElementById('genJumlahSoal').value;
-      const tipeSoal = document.getElementById('genTipeSoal').value;
-      if (!tpAtpText) return Swal.fire("Peringatan", "Isi TP/ATP terlebih dahulu!", "warning");
+    // =========================================================================
+    // LOGIKA GENERATOR SOAL CAMPURAN (PG, PG KOMPLEKS, BENAR/SALAH, ESAI)
+    // =========================================================================
+    function hitungTotalSoal() {
+      const pg = Math.max(0, parseInt(document.getElementById('jumlahPG').value) || 0);
+      const complex = Math.max(0, parseInt(document.getElementById('jumlahComplex').value) || 0);
+      const tf = Math.max(0, parseInt(document.getElementById('jumlahTrueFalse').value) || 0);
+      const essay = Math.max(0, parseInt(document.getElementById('jumlahEssay').value) || 0);
+      const total = pg + complex + tf + essay;
 
-      Swal.fire({ title: "Generating Soal AI...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const res = await callGasApi("generateQuizFromGemini", {
-        apiKey: localStorage.getItem("GEMINI_API_KEY_GURU") || "",
-        tpAtpText, jumlahSoal, tipeSoal
-      });
-      Swal.close();
+      const badge = document.getElementById('badgeTotalSoal');
+      badge.innerText = `Total: ${total} Soal`;
+      badge.className = total > 0 ? "badge bg-success fs-6 px-3 py-2" : "badge bg-danger fs-6 px-3 py-2";
+      return { pg, complex, tf, essay, total };
+    }
 
-      if (res.success) {
-        generatedQuestionsData = res.data;
-        const box = document.getElementById('containerSoalList');
-        box.innerHTML = generatedQuestionsData.map((q, idx) =>
-          `<div class="p-3 mb-2 bg-light border rounded">
-            <strong>${idx + 1}. ${q.question}</strong>
-            <div class="small text-muted">${(q.options || []).join(" | ")}</div>
-            <div class="small text-success fw-bold">Kunci: ${q.correctAnswer}</div>
-          </div>`
-        ).join("");
-        document.getElementById('previewSoalCard').classList.remove('d-none');
-      } else {
-        Swal.fire("Gagal AI", res.message, "error");
+    function resetKomposisiSoal() {
+      document.getElementById('jumlahPG').value = 0;
+      document.getElementById('jumlahComplex').value = 0;
+      document.getElementById('jumlahTrueFalse').value = 0;
+      document.getElementById('jumlahEssay').value = 0;
+      hitungTotalSoal();
+    }
+
+    function getBadgeInfoByTipe(tipe) {
+      switch (tipe) {
+        case "PG":
+          return { label: "Pilihan Ganda (A-E)", cls: "bg-primary" };
+        case "COMPLEX":
+          return { label: "PG Banyak Pilihan (Kompleks)", cls: "bg-info text-dark" };
+        case "TRUEFALSE":
+          return { label: "PG Benar / Salah", cls: "bg-warning text-dark" };
+        case "ESSAY":
+          return { label: "Esai / Uraian", cls: "bg-success" };
+        default:
+          return { label: tipe || "Soal", cls: "bg-secondary" };
       }
     }
 
+    async function generateSoalViaGemini() {
+      const tpAtpText = document.getElementById('genTpAtp').value.trim();
+      const apiKey = localStorage.getItem("GEMINI_API_KEY_GURU") || "";
+      const { pg, complex, tf, essay, total } = hitungTotalSoal();
+
+      if (!tpAtpText) {
+        return Swal.fire("Peringatan", "Isi Materi / Tujuan Pembelajaran (TP/ATP) terlebih dahulu!", "warning");
+      }
+      if (total <= 0) {
+        return Swal.fire("Peringatan", "Minimal isi 1 soal pada salah satu bentuk soal!", "warning");
+      }
+
+      const batches = [
+        { tipeSoal: "PG", label: "Pilihan Ganda (A-E)", jumlahSoal: pg },
+        { tipeSoal: "COMPLEX", label: "PG Banyak Pilihan (Kompleks)", jumlahSoal: complex },
+        { tipeSoal: "TRUEFALSE", label: "PG Benar / Salah", jumlahSoal: tf },
+        { tipeSoal: "ESSAY", label: "Esai / Uraian", jumlahSoal: essay }
+      ].filter(b => b.jumlahSoal > 0);
+
+      generatedQuestionsData = [];
+      document.getElementById('btnGenerateKuis').disabled = true;
+
+      try {
+        for (let i = 0; i < batches.length; i++) {
+          const batch = batches[i];
+          Swal.fire({
+            title: `Generating ${batch.label}...`,
+            text: `Membuat ${batch.jumlahSoal} soal (Tahap ${i + 1} dari ${batches.length})`,
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading()
+          });
+
+          const res = await callGasApi("generateQuizFromGemini", {
+            apiKey: apiKey,
+            tpAtpText: tpAtpText,
+            jumlahSoal: batch.jumlahSoal,
+            tipeSoal: batch.tipeSoal
+          });
+
+          if (!res.success) {
+            Swal.close();
+            document.getElementById('btnGenerateKuis').disabled = false;
+            return Swal.fire("Gagal AI pada " + batch.label, res.message, "error");
+          }
+
+          const itemsWithType = (res.data || []).map(item => ({
+            ...item,
+            type: item.type || batch.tipeSoal
+          }));
+          generatedQuestionsData.push(...itemsWithType);
+        }
+
+        Swal.close();
+        renderPreviewSoal();
+        Swal.fire("Berhasil!", `Berhasil membuat paket ${generatedQuestionsData.length} soal campuran.`, "success");
+      } catch (err) {
+        Swal.close();
+        Swal.fire("Error", err.message || "Terjadi kesalahan saat menghubungi AI.", "error");
+      } finally {
+        document.getElementById('btnGenerateKuis').disabled = false;
+      }
+    }
+
+    function renderPreviewSoal() {
+      const box = document.getElementById('containerSoalList');
+      const countBadge = document.getElementById('previewCountBadge');
+
+      if (!generatedQuestionsData.length) {
+        document.getElementById('previewSoalCard').classList.add('d-none');
+        return;
+      }
+
+      countBadge.innerText = `${generatedQuestionsData.length} Soal Siap Ekspor`;
+      box.innerHTML = generatedQuestionsData.map((q, idx) => {
+        const bInfo = getBadgeInfoByTipe(q.type);
+        const optionsHtml = (q.options && q.options.length > 0)
+          ? `<div class="small text-muted mt-1">${q.options.join(" &nbsp;|&nbsp; ")}</div>`
+          : "";
+
+        return `
+          <div class="p-3 mb-2 bg-light border rounded">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+              <div>
+                <span class="badge ${bInfo.cls} me-1">${bInfo.label}</span>
+                <strong>${idx + 1}. ${q.question}</strong>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" title="Hapus soal ini" onclick="hapusSoalPreview(${idx})">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+            ${optionsHtml}
+            <div class="small text-success fw-bold mt-1">Kunci / Rubrik: ${q.correctAnswer}</div>
+          </div>`;
+      }).join("");
+
+      document.getElementById('previewSoalCard').classList.remove('d-none');
+    }
+
+    function hapusSoalPreview(index) {
+      generatedQuestionsData.splice(index, 1);
+      renderPreviewSoal();
+    }
+
     async function eksporKeGoogleFormAndClassroom() {
+      const courseId = document.getElementById('courseSelect').value;
+      const title = document.getElementById('genJudulKuis').value.trim();
+
+      if (!courseId) return Swal.fire("Peringatan", "Pilih Kelas Classroom terlebih dahulu di bagian atas!", "warning");
+      if (!title) return Swal.fire("Peringatan", "Isi Judul Kuis / Google Form terlebih dahulu!", "warning");
+      if (!generatedQuestionsData.length) return Swal.fire("Peringatan", "Belum ada soal yang di-generate!", "warning");
+
       Swal.fire({ title: "Membuat Form di Drive Anda...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       const res = await callGasApi("createFormAndPublish", {
-        courseId: document.getElementById('courseSelect').value,
-        title: document.getElementById('genJudulKuis').value,
-        tipeSoal: document.getElementById('genTipeSoal').value,
+        courseId: courseId,
+        title: title,
+        tipeSoal: "MIXED",
         questions: generatedQuestionsData,
         teacherSheetId: currentTeacher.teacherSheetId
       });
