@@ -4,176 +4,812 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Manajemen Google Classroom dengan AI - SMKN 1 Purwoasri</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
-    * {
-      box-sizing: border-box;
-    }
     body {
-      margin: 0;
-      padding: 24px 16px;
-      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      background: linear-gradient(135deg, #eef2f7 0%, #d6e0ec 100%);
+      padding: 20px;
       min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #1f2937;
+      background: linear-gradient(135deg, #eef2f7 0%, #d9e2ec 100%);
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
     }
-    .wrapper {
-      width: 100%;
-      max-width: 860px;
-      margin: 0 auto;
-    }
-    .hero-card {
-      background: #ffffff;
-      border-radius: 20px;
-      padding: 40px 32px;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
-      text-align: center;
-    }
-    .school-logo {
-      max-height: 90px;
-      width: auto;
-      margin: 0 auto 14px auto;
-      display: block;
-    }
-    .dept-title {
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #64748b;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      margin: 0 0 4px 0;
-    }
-    .school-title {
-      font-size: 1.5rem;
-      font-weight: 800;
-      color: #0d6efd;
-      text-transform: uppercase;
-      margin: 0 0 16px 0;
-    }
-    .app-title {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: #111827;
-      margin: 0 0 12px 0;
-    }
-    .app-desc {
-      font-size: 0.95rem;
-      line-height: 1.6;
-      color: #4b5563;
-      max-width: 680px;
-      margin: 0 auto 24px auto;
-    }
-    .btn-login {
-      display: inline-block;
-      background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
-      color: #ffffff !important;
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 1.05rem;
-      padding: 14px 32px;
+    .card {
+      margin-bottom: 20px;
       border-radius: 12px;
-      box-shadow: 0 6px 18px rgba(13, 110, 253, 0.3);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-      margin-bottom: 24px;
+      background-color: rgba(255, 255, 255, 0.96) !important;
     }
-    .btn-login:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 22px rgba(13, 110, 253, 0.4);
-    }
-    .guide-box {
-      background-color: #e0f2fe;
-      border: 1px solid #bae6fd;
-      border-radius: 12px;
-      padding: 16px 20px;
-      text-align: left;
-      font-size: 0.88rem;
-      color: #0c4a6e;
-      margin-bottom: 24px;
-    }
-    .guide-box ol {
-      margin: 8px 0 0 0;
-      padding-left: 20px;
-    }
-    .guide-box li {
-      margin-bottom: 4px;
-    }
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 14px;
-      text-align: left;
-    }
-    .feature-item {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 16px;
-    }
-    .feature-item h6 {
-      margin: 0 0 6px 0;
-      font-size: 0.95rem;
-      font-weight: 700;
-    }
-    .feature-item p {
-      margin: 0;
-      font-size: 0.84rem;
-      color: #64748b;
-      line-height: 1.45;
-    }
-    .text-green { color: #15803d; }
-    .text-blue { color: #0369a1; }
-    .text-amber { color: #b45309; }
+    pre { white-space: pre-wrap; font-family: inherit; font-size: 0.95rem; }
+    .header-logo { max-height: 75px; width: auto; object-fit: contain; }
+    .nav-tabs .nav-link { border-radius: 8px 8px 0 0 !important; margin-right: 4px; }
+    #presensi-tab { background-color: #e8f5e9 !important; }
+    #presensi-tab.active { background-color: #a5d6a7 !important; }
+    #koreksi-tab { background-color: #e3f2fd !important; }
+    #koreksi-tab.active { background-color: #90caf9 !important; }
+    #input-tugas-tab { background-color: #fff3e0 !important; }
+    #input-tugas-tab.active { background-color: #ffcc80 !important; }
+    #generate-kuis-tab { background-color: #f3e5f5 !important; }
+    #generate-kuis-tab.active { background-color: #ce93d8 !important; }
+    #forum-tab { background-color: #e0f7fa !important; }
+    #forum-tab.active { background-color: #80deea !important; }
   </style>
 </head>
 <body>
-  <div class="wrapper">
-    <div class="hero-card">
-      <!-- Pastikan file logo.png sudah diunggah ke folder docs/ di GitHub -->
-      <img src="https://drive.google.com/thumbnail?id=1KZZymSyz_c9hLLoV2Rcx5_VrabMre6Db&sz=w400"
-     onerror="this.onerror=null; this.src='https://lh3.googleusercontent.com/d/1KZZymSyz_c9hLLoV2Rcx5_VrabMre6Db';"
-     alt="Logo SMKN 1 Purwoasri"
-     class="school-logo">
+  <div class="container">
 
-      <div class="dept-title">Dinas Pendidikan Provinsi Jawa Timur</div>
-      <h1 class="school-title">SMK Negeri 1 Purwoasri</h1>
-      <h2 class="app-title">🤖 Manajemen Google Classroom dengan AI</h2>
+    <!-- HEADER INSTANSI -->
+    <div class="card p-3 shadow-sm mb-4 border-0">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <img src="https://drive.google.com/thumbnail?id=1KZZymSyz_c9hLLoV2Rcx5_VrabMre6Db&sz=w400"
+               onerror="this.style.display='none'" alt="Logo SMKN 1 Purwoasri" class="header-logo">
+          <div>
+            <h6 class="mb-0 text-secondary fw-bold text-uppercase" style="letter-spacing: 1px;">Dinas Pendidikan Provinsi Jawa Timur</h6>
+            <h3 class="mb-0 text-primary fw-bold text-uppercase">SMK Negeri 1 Purwoasri</h3>
+            <small class="text-muted fw-bold"><i class="bi bi-robot text-primary"></i> Manajemen Google Classroom dengan AI (Multi-Guru belajar.id)</small>
+          </div>
+        </div>
+        <div id="authHeaderBox" class="text-end">
+          <button id="btnGoogleLogin" class="btn btn-primary fw-bold shadow-sm" onclick="startGoogleLogin()">
+            <i class="bi bi-google me-1"></i> Login Akun belajar.id
+          </button>
+        </div>
+      </div>
+    </div>
 
-      <p class="app-desc">
-        Platform asisten mengajar terintegrasi Gemini AI untuk koreksi tugas siswa multimodal (PDF, dokumen, foto buku tulis &amp; praktikum), rekap presensi otomatis, dan pembuatan kuis HOTS Google Form. Khusus untuk guru pengguna akun <strong>@belajar.id</strong>.
+    <!-- PANEL SIGN-UP / REGISTRASI GURU & DATABASE PRIBADI -->
+    <div id="signupPanel" class="card p-4 shadow border-primary d-none">
+      <h5 class="text-primary fw-bold mb-2"><i class="bi bi-person-plus-fill"></i> Pendaftaran Guru & Tautkan Spreadsheet Pribadi</h5>
+      <p class="text-muted small mb-3">
+        Agar kuota Google Drive masing-masing guru terpisah dan aman, silakan salin Template Spreadsheet Nilai ke Drive Anda terlebih dahulu, lalu tempelkan tautan/ID-nya di bawah ini.
       </p>
 
-      <a href="https://script.google.com/macros/s/AKfycbxMqIZFHYDUihGwY0aAuA-XbUmAoLW1RSjt6DDd899qSyMQbGW8mwbsbsfUwllc0onY/exec"
-         target="_blank" class="btn-login">
-        🚀 Masuk Aplikasi (Akun belajar.id)
-      </a>
-
-      <div class="guide-box">
-        <strong>🛡️ Panduan Login Pertama Kali:</strong>
-        <ol>
-          <li>Pastikan browser Anda login menggunakan akun <strong>@belajar.id</strong> (contoh: <code>nama@guru.smk.belajar.id</code>).</li>
-          <li>Jika muncul peringatan <em>"Google belum memverifikasi aplikasi ini"</em>, klik <strong>Lanjutan (Advanced)</strong> lalu klik <strong>Buka Manajemen Google Classroom (tidak aman)</strong> dan klik <strong>Izinkan (Allow)</strong>.</li>
-          <li>Isi form pendaftaran singkat untuk membuat Spreadsheet database pribadi di Google Drive Anda.</li>
+      <div class="alert alert-info small mb-3">
+        <strong>Langkah Cepat (Cukup 1 Kali):</strong>
+        <ol class="mb-0 mt-1">
+          <li>Klik tombol <a href="https://docs.google.com/spreadsheets/d/1L7A2QlJFv5xYRQT0zb1mmTSzrXJ3MBU-Y0Jqjw1V76Q/copy" target="_blank" class="btn btn-sm btn-success fw-bold mx-1">📑 Salin Template Spreadsheet ke Drive Saya</a></li>
+          <li>Pada Spreadsheet baru Anda, klik tombol <strong>Bagikan (Share)</strong> di pojok kanan atas &rarr; ubah Akses Umum menjadi <strong>Siapa saja yang memiliki link &rarr; Editor</strong>.</li>
+          <li>Salin URL Spreadsheet Anda dan tempel pada kolom di bawah.</li>
         </ol>
       </div>
 
-      <div class="features-grid">
-        <div class="feature-item">
-          <h6 class="text-green">🗄️ Database Pribadi</h6>
-          <p>Setiap guru otomatis memiliki Spreadsheet Nilai &amp; Siswa terpisah di Google Drive masing-masing.</p>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label fw-bold">Email belajar.id:</label>
+          <input type="text" id="regEmail" class="form-control bg-light" readonly>
         </div>
-        <div class="feature-item">
-          <h6 class="text-blue">👁️ Koreksi AI Vision</h6>
-          <p>Membaca teks, kode program, PDF, hingga foto bukti praktikum &amp; catatan buku tulis siswa.</p>
+        <div class="col-md-4">
+          <label class="form-label fw-bold">Nama Lengkap & Gelar <span class="text-danger">*</span>:</label>
+          <input type="text" id="regNama" class="form-control" placeholder="Contoh: Jamil, S.Kom.">
         </div>
-        <div class="feature-item">
-          <h6 class="text-amber">✅ 4 Tipe Soal Kuis</h6>
-          <p>Generate soal PG, PG Kompleks (&gt;1 jawaban), Benar/Salah, dan Uraian langsung ke Google Form.</p>
+        <div class="col-md-4">
+          <label class="form-label fw-bold">NIP / NUPTK (Opsional):</label>
+          <input type="text" id="regNip" class="form-control" placeholder="-">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-bold">Mata Pelajaran Utama:</label>
+          <input type="text" id="regMapel" class="form-control" placeholder="Contoh: Administrasi Sistem Jaringan">
+        </div>
+        <div class="col-md-8">
+          <label class="form-label fw-bold">Link URL atau ID Spreadsheet Pribadi Anda <span class="text-danger">*</span>:</label>
+          <input type="text" id="regSheetUrl" class="form-control border-primary" placeholder="https://docs.google.com/spreadsheets/d/1xxxx.../edit">
+        </div>
+      </div>
+
+      <div class="mt-3 text-end">
+        <button class="btn btn-primary fw-bold px-4" onclick="submitTeacherRegistration()">
+          <i class="bi bi-check-circle me-1"></i> Simpan Pendaftaran & Masuk Aplikasi
+        </button>
+      </div>
+    </div>
+
+    <!-- KONTEN UTAMA APLIKASI (TAMPIL SETELAH LOGIN & TERDAFTAR) -->
+    <div id="mainAppContainer" class="d-none">
+
+      <!-- BAR INFO GURU & LINK SPREADSHEET PRIBADI -->
+      <div class="alert alert-success d-flex justify-content-between align-items-center flex-wrap gap-2 shadow-sm">
+        <div>
+          <strong id="lblTeacherInfo">Guru: -</strong> |
+          <span class="small">Database Pribadi: <a id="linkTeacherSheet" href="#" target="_blank" class="fw-bold text-decoration-underline">Buka Spreadsheet Nilai Saya</a></span>
+        </div>
+        <button class="btn btn-sm btn-outline-success fw-bold" onclick="showEditProfile()">
+          <i class="bi bi-pencil-square"></i> Ganti Link Spreadsheet
+        </button>
+      </div>
+
+      <!-- KONFIGURASI GEMINI API KEY (DISIMPAN DI LOCALSTORAGE BROWSER GURU) -->
+      <div class="card p-3 shadow-sm mb-3" id="geminiCard" style="border: 2px solid #0d6efd;">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="card-title text-dark fw-bold mb-0">🔑 Konfigurasi Gemini API Key Pribadi</h6>
+          <span id="geminiStatusBadge" class="badge bg-secondary px-3 py-2">⚠️ Belum Diatur</span>
+        </div>
+        <div class="input-group input-group-sm">
+          <span class="input-group-text">API Key:</span>
+          <input type="password" id="geminiApiKey" class="form-control" placeholder="Masukkan Gemini API Key Anda (AIzaSy...)">
+          <button class="btn btn-primary" type="button" onclick="saveGeminiKeyLocal()">Simpan API Key</button>
+        </div>
+      </div>
+
+      <!-- PILIH KELAS & TOPIK -->
+      <div class="card p-3 shadow-sm border-primary mb-4">
+        <h5 class="card-title mb-3">Pilih Kelas & Topik Mata Pelajaran</h5>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Mata Pelajaran / Kelas Classroom:</label>
+            <select id="courseSelect" class="form-select" onchange="loadCoursework()"></select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Topik Mata Pelajaran:</label>
+            <select id="globalTopicSelect" class="form-select" onchange="filterCourseworkByTopic()">
+              <option value="">-- Semua Topik / Tanpa Topik --</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABS NAVIGASI -->
+      <ul class="nav nav-tabs nav-fill flex-wrap w-100 mb-3" role="tablist">
+        <li class="nav-item"><button class="nav-link active fw-bold" id="presensi-tab" data-bs-toggle="tab" data-bs-target="#presensi-pane" type="button">📅 Presensi</button></li>
+        <li class="nav-item"><button class="nav-link fw-bold" id="koreksi-tab" data-bs-toggle="tab" data-bs-target="#koreksi-pane" type="button">🤖 Koreksi AI</button></li>
+        <li class="nav-item"><button class="nav-link fw-bold" id="input-tugas-tab" data-bs-toggle="tab" data-bs-target="#input-tugas-pane" type="button">📝 Posting Materi/Tugas</button></li>
+        <li class="nav-item"><button class="nav-link fw-bold" id="generate-kuis-tab" data-bs-toggle="tab" data-bs-target="#generate-kuis-pane" type="button">🧩 Generator Kuis AI</button></li>
+        <li class="nav-item"><button class="nav-link fw-bold" id="forum-tab" data-bs-toggle="tab" data-bs-target="#forum-pane" type="button">📢 Posting Forum</button></li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- TAB 1: PRESENSI -->
+        <div class="tab-pane fade show active" id="presensi-pane">
+          <div class="card p-4 shadow-sm border-success">
+            <h5 class="text-success mb-3">📌 Terbitkan Presensi Baru</h5>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Tanggal Presensi:</label>
+                <input type="date" id="presensiTanggal" class="form-control">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Jam Tutup Presensi (WIB):</label>
+                <input type="time" id="presensiJam" class="form-control" value="10:00">
+              </div>
+            </div>
+            <button type="button" onclick="submitPresensi()" class="btn btn-success fw-bold">📌 Terbitkan Presensi Baru</button>
+          </div>
+
+          <div class="card p-4 shadow-sm border-warning">
+            <h5 class="text-danger mb-2">📦 Tutup Presensi & Rekap ke Spreadsheet Pribadi</h5>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Tugas Presensi:</label>
+              <select id="presensiWorkSelect" class="form-select border-warning fw-bold"></select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold text-primary">Simpan ke Kolom Pertemuan (Sheet Nilai Anda):</label>
+              <select id="presensiTargetCol" class="form-select border-primary fw-bold">
+                <option value="C">Pertemuan 1 (Kolom C)</option>
+                <option value="D">Pertemuan 2 (Kolom D)</option>
+                <option value="E">Pertemuan 3 (Kolom E)</option>
+                <option value="F">Pertemuan 4 (Kolom F)</option>
+                <option value="G">Pertemuan 5 (Kolom G)</option>
+                <option value="H">Pertemuan 6 (Kolom H)</option>
+                <option value="I">Pertemuan 7 (Kolom I)</option>
+                <option value="J">Pertemuan 8 (Kolom J)</option>
+              </select>
+            </div>
+            <button class="btn btn-warning fw-bold w-100" onclick="tutupPresensi()">🔒 Tutup Presensi & Simpan ke Spreadsheet Saya</button>
+          </div>
+
+          <div id="rekapPresensiArea" class="mt-3 d-none">
+            <table class="table table-bordered bg-white">
+              <thead class="table-dark"><tr><th>No</th><th>Nama Siswa</th><th>Status</th><th>Lampiran</th></tr></thead>
+              <tbody id="rekapTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 2: KOREKSI AI -->
+        <div class="tab-pane fade" id="koreksi-pane">
+          <div class="card p-4 shadow-sm border-info">
+            <h5 class="mb-3">Parameter Penilaian AI</h5>
+            <div class="mb-3">
+              <label class="form-label fw-bold text-primary">Pilih Tugas / Penugasan:</label>
+              <select id="workSelect" class="form-select border-primary fw-bold" onchange="autoFillDescription()"></select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Deskripsi / Instruksi Soal:</label>
+              <textarea id="soalText" class="form-control" rows="3"></textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Kunci Jawaban / Rubrik Penilaian AI:</label>
+              <textarea id="kunciText" class="form-control" rows="6" placeholder="Masukkan kunci jawaban atau kriteria rubrik penilaian..."></textarea>
+            </div>
+            <div class="mb-3 p-3 bg-light border rounded">
+              <label class="form-label fw-bold text-primary">📊 Target Kolom Nilai di Spreadsheet Pribadi Anda:</label>
+              <select id="globalTargetCol" class="form-select border-primary fw-bold">
+                <option value="W">TP 1 (Kolom W)</option>
+                <option value="X">TP 2 (Kolom X)</option>
+                <option value="Y">TP 3 (Kolom Y)</option>
+                <option value="Z">TP 4 (Kolom Z)</option>
+                <option value="AA">TP 5 (Kolom AA)</option>
+                <option value="AB">TP 6 (Kolom AB)</option>
+              </select>
+            </div>
+            <div class="row g-2">
+              <div class="col-md-12">
+                <button id="btnProcess" class="btn btn-primary w-100 fw-bold" onclick="startProcessing()">🚀 Koreksi Semua Kiriman Siswa (Gemini AI)</button>
+              </div>
+              <div class="col-md-6">
+                <button class="btn btn-warning w-100 fw-bold" onclick="prosesImporNilaiClassroom()">📥 Impor Nilai dari Classroom</button>
+              </div>
+              <div class="col-md-6">
+                <button class="btn btn-info w-100 fw-bold" onclick="prosesImporNilaiForm()">📝 Impor Langsung dari Form</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="loading" class="alert alert-info d-none text-center">
+            <div class="spinner-border spinner-border-sm me-2"></div>
+            <span id="progressText">Memproses...</span>
+          </div>
+
+          <div id="batchSaveContainer" class="d-none mb-3">
+            <div class="card p-3 bg-success bg-opacity-10 border-success">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <strong class="text-success">💾 Aksi Massal Hasil Koreksi</strong>
+                <div class="d-flex gap-2">
+                  <button class="btn btn-success fw-bold" onclick="prosesSimpanSemuaToSheet()">💾 Simpan Semua ke Spreadsheet Saya</button>
+                  <button class="btn btn-primary fw-bold" onclick="prosesKirimSemuaToClassroom()">📤 Kirim Massal ke Classroom</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="results"></div>
+        </div>
+
+        <!-- TAB 3: POSTING MATERI/TUGAS -->
+        <div class="tab-pane fade" id="input-tugas-pane">
+          <div class="card p-4 shadow-sm border-primary">
+            <h5 class="text-primary mb-3">📝 Terbitkan Materi / Tugas Baru</h5>
+            <form onsubmit="submitTugasBaru(event)">
+              <div class="mb-3">
+                <label class="form-label fw-bold">Jenis Postingan:</label>
+                <select id="tugasType" class="form-select fw-bold">
+                  <option value="ASSIGNMENT">📋 Tugas (Assignment)</option>
+                  <option value="QUESTION">❓ Pertanyaan (Question)</option>
+                  <option value="MATERIAL">📚 Materi (Material)</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Judul <span class="text-danger">*</span>:</label>
+                <input type="text" id="tugasJudul" class="form-control" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Deskripsi / Instruksi:</label>
+                <textarea id="tugasInstruksi" class="form-control" rows="4"></textarea>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Link Lampiran Drive / YouTube (Opsional):</label>
+                <input type="url" id="tugasLinkUrl" class="form-control" placeholder="https://...">
+              </div>
+              <button type="submit" class="btn btn-primary fw-bold">🚀 Terbitkan ke Classroom</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- TAB 4: GENERATOR KUIS AI -->
+        <div class="tab-pane fade" id="generate-kuis-pane">
+          <div class="card p-4 shadow-sm border-success">
+            <h5 class="text-success mb-3">🧩 Generator Kuis AI & Google Form</h5>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Judul Kuis / Google Form <span class="text-danger">*</span>:</label>
+              <input type="text" id="genJudulKuis" class="form-control" placeholder="Contoh: Kuis Harian 1">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Materi / Tujuan Pembelajaran (TP/ATP) <span class="text-danger">*</span>:</label>
+              <textarea id="genTpAtp" class="form-control" rows="4"></textarea>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Bentuk Soal:</label>
+                <select id="genTipeSoal" class="form-select">
+                  <option value="PG">📝 Pilihan Ganda (A-E)</option>
+                  <option value="COMPLEX">☑️ Pilihan Ganda Kompleks (>1 Jawaban)</option>
+                  <option value="TRUEFALSE">⚖️ Benar / Salah</option>
+                  <option value="ESSAY">✍️ Uraian / Essay</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Jumlah Soal:</label>
+                <input type="number" id="genJumlahSoal" class="form-control" value="5" min="1" max="50">
+              </div>
+            </div>
+            <button class="btn btn-success fw-bold" onclick="generateSoalViaGemini()">🤖 1. Generate Soal dengan AI</button>
+          </div>
+
+          <div id="previewSoalCard" class="card p-4 shadow-sm border-warning d-none">
+            <h5 class="mb-3">👁️ 2. Preview Soal Sebelum Diekspor</h5>
+            <div id="containerSoalList" class="mb-3"></div>
+            <button class="btn btn-primary fw-bold w-100" onclick="eksporKeGoogleFormAndClassroom()">🚀 3. Buat Google Form & Terbitkan ke Classroom</button>
+          </div>
+        </div>
+
+        <!-- TAB 5: FORUM -->
+        <div class="tab-pane fade" id="forum-pane">
+          <div class="card p-4 shadow-sm border-info">
+            <h5 class="mb-3">📢 Terbitkan Pengumuman ke Forum</h5>
+            <form onsubmit="submitForumBaru(event)">
+              <div class="mb-3">
+                <label class="form-label fw-bold">Isi Pengumuman <span class="text-danger">*</span>:</label>
+                <textarea id="forumText" class="form-control" rows="4" required></textarea>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Tautan Lampiran (Opsional):</label>
+                <input type="url" id="forumLinkUrl" class="form-control" placeholder="https://...">
+              </div>
+              <button type="submit" class="btn btn-info text-white fw-bold">📢 Posting ke Forum</button>
+            </form>
+          </div>
         </div>
       </div>
     </div>
   </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI SERVER GAS & GOOGLE OAUTH CLIENT ID
+    // =========================================================================
+    const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxMqIZFHYDUihGwY0aAuA-XbUmAoLW1RSjt6DDd899qSyMQbGW8mwbsbsfUwllc0onY/exec";
+    const GOOGLE_CLIENT_ID = "ISI_DENGAN_OAUTH_CLIENT_ID_ANDA.apps.googleusercontent.com";
+
+    const SCOPES = [
+      "https://www.googleapis.com/auth/userinfo.email",
+      "https://www.googleapis.com/auth/userinfo.profile",
+      "https://www.googleapis.com/auth/classroom.courses.readonly",
+      "https://www.googleapis.com/auth/classroom.coursework.students",
+      "https://www.googleapis.com/auth/classroom.courseworkmaterials",
+      "https://www.googleapis.com/auth/classroom.announcements",
+      "https://www.googleapis.com/auth/classroom.topics.readonly",
+      "https://www.googleapis.com/auth/classroom.rosters.readonly",
+      "https://www.googleapis.com/auth/drive.readonly",
+      "https://www.googleapis.com/auth/forms.body",
+      "https://www.googleapis.com/auth/forms.responses.readonly"
+    ].join(" ");
+
+    let tokenClient;
+    let accessToken = "";
+    let currentTeacher = { email: "", namaGuru: "", teacherSheetId: "", teacherSheetUrl: "" };
+    let globalWorksData = [];
+    let studentsList = [];
+    let currentIndex = 0;
+    let generatedQuestionsData = [];
+
+    window.onload = function() {
+      document.getElementById('presensiTanggal').value = new Date().toISOString().split('T')[0];
+      const savedKey = localStorage.getItem("GEMINI_API_KEY_GURU") || "";
+      if (savedKey) {
+        document.getElementById('geminiApiKey').value = savedKey;
+        document.getElementById('geminiStatusBadge').className = "badge bg-success px-3 py-2";
+        document.getElementById('geminiStatusBadge').innerText = "🟢 API Key Tersimpan";
+      }
+
+      if (window.google && google.accounts) {
+        tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID,
+          scope: SCOPES,
+          callback: handleAuthResponse
+        });
+      }
+    };
+
+    // Helper Komunikasi ke Server Code.gs di Spreadsheet Master
+    async function callGasApi(action, payload = {}) {
+      const response = await fetch(GAS_WEBAPP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: action,
+          accessToken: accessToken,
+          payload: payload
+        })
+      });
+      return await response.json();
+    }
+
+    function startGoogleLogin() {
+      if (!tokenClient) {
+        return Swal.fire("Konfigurasi Belum Lengkap", "GOOGLE_CLIENT_ID belum diisi pada file index.html.", "warning");
+      }
+      tokenClient.requestAccessToken({ prompt: "consent" });
+    }
+
+    async function handleAuthResponse(resp) {
+      if (resp.error) {
+        return Swal.fire("Login Gagal", resp.error, "error");
+      }
+      accessToken = resp.access_token;
+
+      Swal.fire({ title: "Memeriksa Akun belajar.id...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      // Ambil profil email guru dari Google UserInfo
+      const uRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        headers: { Authorization: "Bearer " + accessToken }
+      });
+      const uInfo = await uRes.json();
+      const email = (uInfo.email || "").toLowerCase();
+
+      if (!email.includes("belajar.id")) {
+        Swal.close();
+        return Swal.fire("Akses Ditolak", "Aplikasi ini khusus untuk akun @belajar.id. Anda login dengan: " + email, "error");
+      }
+
+      currentTeacher.email = email;
+      document.getElementById('authHeaderBox').innerHTML =
+        `<span class="badge bg-success p-2"><i class="bi bi-person-check"></i> ${email}</span>`;
+
+      // Cek apakah guru sudah pernah Sign-Up & menautkan Spreadsheet pribadinya
+      const prof = await callGasApi("checkTeacherProfile", { email: email });
+      Swal.close();
+
+      if (prof.success && prof.isRegistered) {
+        currentTeacher = prof;
+        activateMainWorkspace();
+      } else {
+        document.getElementById('regEmail').value = email;
+        document.getElementById('regNama').value = uInfo.name || "";
+        document.getElementById('signupPanel').classList.remove('d-none');
+      }
+    }
+
+    async function submitTeacherRegistration() {
+      const payload = {
+        email: document.getElementById('regEmail').value,
+        namaGuru: document.getElementById('regNama').value,
+        nipGuru: document.getElementById('regNip').value,
+        mapelGuru: document.getElementById('regMapel').value,
+        sheetUrlOrId: document.getElementById('regSheetUrl').value
+      };
+
+      Swal.fire({ title: "Memverifikasi Spreadsheet Pribadi...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await callGasApi("registerTeacher", payload);
+      Swal.close();
+
+      if (res.success) {
+        currentTeacher.namaGuru = res.namaGuru;
+        currentTeacher.teacherSheetId = res.teacherSheetId;
+        currentTeacher.teacherSheetUrl = res.teacherSheetUrl;
+        document.getElementById('signupPanel').classList.add('d-none');
+        Swal.fire("Berhasil!", res.message, "success");
+        activateMainWorkspace();
+      } else {
+        Swal.fire("Gagal Mendaftar", res.message, "error");
+      }
+    }
+
+    function showEditProfile() {
+      document.getElementById('regEmail').value = currentTeacher.email;
+      document.getElementById('regNama').value = currentTeacher.namaGuru || "";
+      document.getElementById('regSheetUrl').value = currentTeacher.teacherSheetUrl || "";
+      document.getElementById('signupPanel').classList.remove('d-none');
+    }
+
+    async function activateMainWorkspace() {
+      document.getElementById('mainAppContainer').classList.remove('d-none');
+      document.getElementById('lblTeacherInfo').innerText = `Guru: ${currentTeacher.namaGuru} (${currentTeacher.email})`;
+      document.getElementById('linkTeacherSheet').href = currentTeacher.teacherSheetUrl;
+
+      const resCourses = await callGasApi("getCourses");
+      const select = document.getElementById('courseSelect');
+      select.innerHTML = '<option value="">-- Pilih Kelas Classroom Anda --</option>';
+      if (resCourses.success) {
+        resCourses.data.forEach(c => {
+          select.innerHTML += `<option value="${c.id}">${c.name} ${c.section ? '(' + c.section + ')' : ''}</option>`;
+        });
+      }
+    }
+
+    function saveGeminiKeyLocal() {
+      const key = document.getElementById('geminiApiKey').value.trim();
+      if (!key) return Swal.fire("Peringatan", "Masukkan API Key terlebih dahulu!", "warning");
+      localStorage.setItem("GEMINI_API_KEY_GURU", key);
+      document.getElementById('geminiStatusBadge').className = "badge bg-success px-3 py-2";
+      document.getElementById('geminiStatusBadge').innerText = "🟢 API Key Tersimpan";
+      Swal.fire("Tersimpan", "Gemini API Key disimpan aman di browser Anda.", "success");
+    }
+
+    async function loadCoursework() {
+      const courseId = document.getElementById('courseSelect').value;
+      if (!courseId) return;
+
+      const [resWork, resTopics] = await Promise.all([
+        callGasApi("getCoursework", { courseId }),
+        callGasApi("getClassroomTopics", { courseId })
+      ]);
+
+      const topSel = document.getElementById('globalTopicSelect');
+      topSel.innerHTML = '<option value="">-- Semua Topik / Tanpa Topik --</option>';
+      if (resTopics.success) {
+        resTopics.data.forEach(t => topSel.innerHTML += `<option value="${t}">${t}</option>`);
+      }
+
+      globalWorksData = resWork.success ? resWork.data : [];
+      filterCourseworkByTopic();
+    }
+
+    function filterCourseworkByTopic() {
+      const topic = document.getElementById('globalTopicSelect').value.toLowerCase();
+      const presensiList = globalWorksData.filter(w => w.title.toLowerCase().startsWith("presensi"));
+      const tugasList = globalWorksData.filter(w => !w.title.toLowerCase().startsWith("presensi") && (!topic || w.topicName.toLowerCase() === topic));
+
+      const pSel = document.getElementById('presensiWorkSelect');
+      pSel.innerHTML = '<option value="">-- Pilih Tugas Presensi --</option>';
+      presensiList.forEach(w => pSel.innerHTML += `<option value="${w.id}">${w.title}</option>`);
+
+      const wSel = document.getElementById('workSelect');
+      wSel.innerHTML = '<option value="">-- Pilih Tugas / Penugasan --</option>';
+      tugasList.forEach(w => wSel.innerHTML += `<option value="${w.id}">${w.title}</option>`);
+    }
+
+    function autoFillDescription() {
+      const wId = document.getElementById('workSelect').value;
+      const found = globalWorksData.find(w => String(w.id) === String(wId));
+      document.getElementById('soalText').value = found ? found.description : "";
+    }
+
+    async function submitPresensi() {
+      const courseId = document.getElementById('courseSelect').value;
+      const mapelName = document.getElementById('globalTopicSelect').value || document.getElementById('courseSelect').selectedOptions[0].text;
+      const tanggal = document.getElementById('presensiTanggal').value;
+      const jam = document.getElementById('presensiJam').value;
+      if (!courseId || !tanggal || !jam) return Swal.fire("Peringatan", "Lengkapi kelas, tanggal, dan jam!", "warning");
+
+      Swal.fire({ title: "Menerbitkan Presensi...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await callGasApi("createPresensiTask", { courseId, mapelName, tanggal, jam });
+      Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+      if (res.success) loadCoursework();
+    }
+
+    async function tutupPresensi() {
+      const courseId = document.getElementById('courseSelect').value;
+      const courseworkId = document.getElementById('presensiWorkSelect').value;
+      const targetCol = document.getElementById('presensiTargetCol').value;
+      if (!courseId || !courseworkId) return Swal.fire("Peringatan", "Pilih kelas dan tugas presensi!", "warning");
+
+      Swal.fire({ title: "Merekap ke Spreadsheet Anda...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await callGasApi("closeAndMovePresensi", {
+        courseId, courseworkId, targetCol, teacherSheetId: currentTeacher.teacherSheetId
+      });
+      Swal.fire(res.success ? "Selesai" : "Gagal", res.message, res.success ? "success" : "error");
+
+      if (res.success && res.rekapData) {
+        const tbody = document.getElementById('rekapTableBody');
+        tbody.innerHTML = res.rekapData.map(d =>
+          `<tr><td>${d.no}</td><td>${d.studentName}</td><td>${d.status}</td><td>${d.lampiran}</td></tr>`
+        ).join("");
+        document.getElementById('rekapPresensiArea').classList.remove('d-none');
+      }
+    }
+
+    async function startProcessing() {
+      const courseId = document.getElementById('courseSelect').value;
+      const courseworkId = document.getElementById('workSelect').value;
+      const kunci = document.getElementById('kunciText').value.trim();
+      if (!courseId || !courseworkId || !kunci) return Swal.fire("Peringatan", "Lengkapi kelas, tugas, dan kunci/rubrik!", "warning");
+
+      document.getElementById('loading').classList.remove('d-none');
+      document.getElementById('results').innerHTML = "";
+      document.getElementById('btnProcess').disabled = true;
+
+      const res = await callGasApi("getSubmissionsList", { courseId, courseworkId });
+      studentsList = res.success ? res.data : [];
+      if (studentsList.length === 0) {
+        document.getElementById('loading').classList.add('d-none');
+        document.getElementById('btnProcess').disabled = false;
+        return Swal.fire("Info", "Belum ada kiriman siswa.", "info");
+      }
+      currentIndex = 0;
+      processNextStudent();
+    }
+
+    async function processNextStudent() {
+      if (currentIndex >= studentsList.length) {
+        document.getElementById('loading').classList.add('d-none');
+        document.getElementById('btnProcess').disabled = false;
+        document.getElementById('batchSaveContainer').classList.remove('d-none');
+        return Swal.fire("Selesai", "Semua kiriman siswa selesai dikoreksi AI!", "success");
+      }
+
+      const st = studentsList[currentIndex];
+      document.getElementById('progressText').innerText = `Mengoreksi ${st.studentName} (${currentIndex + 1}/${studentsList.length})...`;
+
+      const res = await callGasApi("processSingleStudent", {
+        studentObj: st,
+        soal: document.getElementById('soalText').value,
+        kunci: document.getElementById('kunciText').value,
+        apiKey: localStorage.getItem("GEMINI_API_KEY_GURU") || ""
+      });
+
+      if (res.success && res.data) {
+        const item = res.data;
+        const gMatch = item.analysis.match(/NILAI:\s*(\d+)/i);
+        const fMatch = item.analysis.match(/FEEDBACK:\s*(.*)/i);
+        const gradeVal = gMatch ? gMatch[1] : "0";
+        const noteVal = fMatch ? fMatch[1] : "";
+
+        document.getElementById('results').innerHTML += `
+          <div class="card shadow-sm mb-3 student-card" data-submission-id="${item.submissionId}">
+            <div class="card-header bg-dark text-white d-flex justify-content-between">
+              <strong class="student-name-text">${item.studentName}</strong>
+              <span class="badge bg-primary">${item.fileName}</span>
+            </div>
+            <div class="card-body">
+              <pre>${item.analysis}</pre>
+              <div class="row g-2 bg-light p-2 rounded border">
+                <div class="col-md-3">
+                  <input type="number" id="grade-${item.no}" class="form-control form-control-sm grade-input" value="${gradeVal}">
+                </div>
+                <div class="col-md-6">
+                  <input type="text" id="note-${item.no}" class="form-control form-control-sm note-input" value="${noteVal}">
+                </div>
+                <div class="col-md-3">
+                  <button class="btn btn-success btn-sm w-100" onclick="sendSingleGrade(${item.no}, '${item.submissionId}', '${item.studentName.replace(/'/g, "\\'")}')">📤 Simpan & Kirim</button>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      currentIndex++;
+      processNextStudent();
+    }
+
+    async function sendSingleGrade(no, submissionId, studentName) {
+      Swal.fire({ title: "Menyimpan Nilai...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await callGasApi("simpanNilaiSiswa", {
+        courseId: document.getElementById('courseSelect').value,
+        courseworkId: document.getElementById('workSelect').value,
+        submissionId: submissionId,
+        studentName: studentName,
+        grade: document.getElementById('grade-' + no).value,
+        targetCol: document.getElementById('globalTargetCol').value,
+        teacherSheetId: currentTeacher.teacherSheetId
+      });
+      Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+    }
+
+    async function prosesSimpanSemuaToSheet() {
+      const arr = [];
+      document.querySelectorAll('.student-card').forEach(c => {
+        arr.push({
+          studentName: c.querySelector('.student-name-text').innerText.trim(),
+          grade: c.querySelector('.grade-input').value
+        });
+      });
+      Swal.fire({ title: "Menyimpan ke Spreadsheet Anda...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await callGasApi("simpanSemuaNilaiToSheet", {
+        teacherSheetId: currentTeacher.teacherSheetId,
+        dataNilaiArray: arr,
+        targetCol: document.getElementById('globalTargetCol').value
+      });
+      Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+    }
+
+    async function prosesKirimSemuaToClassroom() {
+      const arr = [];
+      document.querySelectorAll('.student-card').forEach(c => {
+        arr.push({
+          submissionId: c.getAttribute('data-submission-id'),
+          studentName: c.querySelector('.student-name-text').innerText.trim(),
+          grade: c.querySelector('.grade-input').value
+        });
+      });
+      Swal.fire({ title: "Mengirim ke Classroom & Spreadsheet...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await callGasApi("kirimSemuaNilaiToClassroom", {
+        courseId: document.getElementById('courseSelect').value,
+        courseworkId: document.getElementById('workSelect').value,
+        teacherSheetId: currentTeacher.teacherSheetId,
+        dataKirimSiswa: arr,
+        targetCol: document.getElementById('globalTargetCol').value
+      });
+      Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+    }
+
+    async function prosesImporNilaiClassroom() {
+      Swal.fire({ title: "Menarik Nilai dari Classroom...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await callGasApi("imporNilaiDariClassroom", {
+        courseId: document.getElementById('courseSelect').value,
+        courseworkId: document.getElementById('workSelect').value,
+        teacherSheetId: currentTeacher.teacherSheetId,
+        targetCol: document.getElementById('globalTargetCol').value
+      });
+      Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+    }
+
+    async function prosesImporNilaiForm() {
+      const { value: formUrl } = await Swal.fire({
+        title: "Impor Nilai Google Form",
+        input: "url",
+        inputPlaceholder: "Tempel link Google Form...",
+        showCancelButton: true
+      });
+      if (!formUrl) return;
+      Swal.fire({ title: "Membaca Nilai Form...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await callGasApi("imporNilaiLangsungDariForm", {
+        formUrl,
+        teacherSheetId: currentTeacher.teacherSheetId,
+        targetCol: document.getElementById('globalTargetCol').value
+      });
+      Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+    }
+
+    async function submitTugasBaru(e) {
+      e.preventDefault();
+      Swal.fire({ title: "Menerbitkan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await callGasApi("createNewCoursework", {
+        courseId: document.getElementById('courseSelect').value,
+        postType: document.getElementById('tugasType').value,
+        title: document.getElementById('tugasJudul').value,
+        description: document.getElementById('tugasInstruksi').value,
+        attachmentType: document.getElementById('tugasLinkUrl').value ? "LINK" : "NONE",
+        linkUrl: document.getElementById('tugasLinkUrl').value
+      });
+      Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+      if (res.success) loadCoursework();
+    }
+
+    async function generateSoalViaGemini() {
+      const tpAtpText = document.getElementById('genTpAtp').value.trim();
+      const jumlahSoal = document.getElementById('genJumlahSoal').value;
+      const tipeSoal = document.getElementById('genTipeSoal').value;
+      if (!tpAtpText) return Swal.fire("Peringatan", "Isi TP/ATP terlebih dahulu!", "warning");
+
+      Swal.fire({ title: "Generating Soal AI...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await callGasApi("generateQuizFromGemini", {
+        apiKey: localStorage.getItem("GEMINI_API_KEY_GURU") || "",
+        tpAtpText, jumlahSoal, tipeSoal
+      });
+      Swal.close();
+
+      if (res.success) {
+        generatedQuestionsData = res.data;
+        const box = document.getElementById('containerSoalList');
+        box.innerHTML = generatedQuestionsData.map((q, idx) =>
+          `<div class="p-3 mb-2 bg-light border rounded">
+            <strong>${idx + 1}. ${q.question}</strong>
+            <div class="small text-muted">${(q.options || []).join(" | ")}</div>
+            <div class="small text-success fw-bold">Kunci: ${q.correctAnswer}</div>
+          </div>`
+        ).join("");
+        document.getElementById('previewSoalCard').classList.remove('d-none');
+      } else {
+        Swal.fire("Gagal AI", res.message, "error");
+      }
+    }
+
+    async function eksporKeGoogleFormAndClassroom() {
+      Swal.fire({ title: "Membuat Form di Drive Anda...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await callGasApi("createFormAndPublish", {
+        courseId: document.getElementById('courseSelect').value,
+        title: document.getElementById('genJudulKuis').value,
+        tipeSoal: document.getElementById('genTipeSoal').value,
+        questions: generatedQuestionsData,
+        teacherSheetId: currentTeacher.teacherSheetId
+      });
+      Swal.fire(res.success ? "Berhasil!" : "Gagal", res.message, res.success ? "success" : "error");
+    }
+
+    async function submitForumBaru(e) {
+      e.preventDefault();
+      Swal.fire({ title: "Memposting ke Forum...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await callGasApi("postAnnouncement", {
+        courseId: document.getElementById('courseSelect').value,
+        text: document.getElementById('forumText').value,
+        attachmentType: document.getElementById('forumLinkUrl').value ? "LINK" : "NONE",
+        linkUrl: document.getElementById('forumLinkUrl').value
+      });
+      Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+    }
+  </script>
 </body>
 </html>
