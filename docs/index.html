@@ -89,22 +89,48 @@
       box-shadow: 0 4px 10px rgba(0,0,0,0.08);
     }
 
-    /* Widget Pengalih Mode Suasana (Kiri Bawah) */
+   /* Widget Pengalih Mode Suasana (Auto-Hide di Kiri Bawah) */
     .weather-switcher {
       position: fixed;
       bottom: 14px;
       left: 14px;
       z-index: 20;
-      background: rgba(15, 23, 42, 0.82);
+      background: rgba(15, 23, 42, 0.45);
       backdrop-filter: blur(6px);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 999px;
-      padding: 4px 10px;
+      padding: 6px 10px;
       display: flex;
       align-items: center;
       gap: 4px;
       font-size: 0.75rem;
       color: #f8fafc;
+      max-width: 36px;
+      overflow: hidden;
+      white-space: nowrap;
+      opacity: 0.55;
+      cursor: pointer;
+      transition: max-width 0.35s ease, opacity 0.25s ease, background 0.25s ease, padding 0.25s ease;
+    }
+    .weather-switcher:hover,
+    .weather-switcher.expanded {
+      max-width: 440px;
+      opacity: 1;
+      background: rgba(15, 23, 42, 0.88);
+      padding: 5px 12px;
+      cursor: default;
+    }
+    .weather-switcher .weather-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .weather-switcher:hover .weather-controls,
+    .weather-switcher.expanded .weather-controls {
+      opacity: 1;
     }
     .weather-switcher button {
       border: none;
@@ -129,12 +155,16 @@
   <canvas id="weatherCanvas"></canvas>
 
   <!-- INDIKATOR & TOMBOL UJI SUASANA (AUTO SESUAI JAM) -->
-  <div class="weather-switcher shadow-sm" title="Otomatis mengikuti jam perangkat, atau klik untuk pratinjau">
-    <span id="weatherLabel" class="me-1 fw-bold">🌤️ Auto</span>
-    <button type="button" id="btnModeAuto" class="active" onclick="setWeatherMode('AUTO')">Auto</button>
-    <button type="button" id="btnModePagi" onclick="setWeatherMode('PAGI')">Pagi</button>
-    <button type="button" id="btnModeSiang" onclick="setWeatherMode('SIANG')">Siang</button>
-    <button type="button" id="btnModeMalam" onclick="setWeatherMode('MALAM')">Malam</button>
+  <!-- INDIKATOR & TOMBOL UJI SUASANA (AUTO-HIDE DI POJOK KIRI BAWAH) -->
+  <div id="weatherSwitcher" class="weather-switcher shadow-sm" onclick="expandWeatherSwitcher()" title="Arahkan kursor / klik untuk ubah suasana">
+    <span id="weatherIcon" style="font-size: 0.95rem; line-height: 1;">🌤️</span>
+    <div class="weather-controls">
+      <span id="weatherLabel" class="ms-1 me-1 fw-bold">Auto</span>
+      <button type="button" id="btnModeAuto" class="active" onclick="event.stopPropagation(); setWeatherMode('AUTO')">Auto</button>
+      <button type="button" id="btnModePagi" onclick="event.stopPropagation(); setWeatherMode('PAGI')">Pagi</button>
+      <button type="button" id="btnModeSiang" onclick="event.stopPropagation(); setWeatherMode('SIANG')">Siang</button>
+      <button type="button" id="btnModeMalam" onclick="event.stopPropagation(); setWeatherMode('MALAM')">Malam</button>
+    </div>
   </div>
 
   <div class="container">
@@ -1156,6 +1186,17 @@
       setupWeatherParticles();
     }
 
+    let hideSwitcherTimer;
+    function expandWeatherSwitcher() {
+      const el = document.getElementById("weatherSwitcher");
+      if (!el) return;
+      el.classList.add("expanded");
+      clearTimeout(hideSwitcherTimer);
+      hideSwitcherTimer = setTimeout(() => {
+        el.classList.remove("expanded");
+      }, 3500);
+    }
+
     function initDynamicWeatherAnimation() {
       const canvas = document.getElementById("weatherCanvas");
       const ctx = canvas.getContext("2d");
@@ -1312,6 +1353,7 @@
       const canvas = document.getElementById("weatherCanvas");
       const mistEl = document.getElementById("morningMistOverlay");
       const labelEl = document.getElementById("weatherLabel");
+      const iconEl = document.getElementById("weatherIcon");
       activeWeatherMode = detectTimeMode();
 
       particles = [];
@@ -1319,7 +1361,8 @@
 
       if (activeWeatherMode === "PAGI") {
         mistEl.style.opacity = "1";
-        labelEl.innerText = "🌅 Pagi (Embun & Salju)";
+        if (iconEl) iconEl.innerText = "🌅";
+        labelEl.innerText = "Pagi (Embun & Salju)";
         for (let i = 0; i < 80; i++) {
           particles.push({
             x: Math.random() * canvas.width,
@@ -1332,7 +1375,8 @@
         }
       } else if (activeWeatherMode === "SIANG") {
         mistEl.style.opacity = "0";
-        labelEl.innerText = "❄️ Siang (Salju & Kristal)";
+        if (iconEl) iconEl.innerText = "❄️";
+        labelEl.innerText = "Siang (Salju & Kristal)";
         for (let i = 0; i < 70; i++) {
           particles.push({
             x: Math.random() * canvas.width,
@@ -1347,7 +1391,8 @@
         }
       } else {
         mistEl.style.opacity = "0";
-        labelEl.innerText = "🌙 Malam (Hujan & Kunang-kunang)";
+        if (iconEl) iconEl.innerText = "🌙";
+        labelEl.innerText = "Malam (Hujan & Kunang-kunang)";
         for (let i = 0; i < 120; i++) {
           particles.push({
             x: Math.random() * canvas.width,
