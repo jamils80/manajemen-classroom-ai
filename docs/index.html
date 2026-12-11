@@ -62,7 +62,7 @@
     .card {
       margin-bottom: 20px;
       border-radius: 12px;
-      background-color: rgba(255, 255, 255, 0.84) !important;
+      background-color: rgba(255, 255, 255, 0.86) !important;
       backdrop-filter: blur(5px);
       -webkit-backdrop-filter: blur(5px);
       box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14) !important;
@@ -88,8 +88,15 @@
       transform: translateY(-2px);
       box-shadow: 0 4px 10px rgba(0,0,0,0.08);
     }
+    .mapel-pill {
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .mapel-pill:hover {
+      transform: translateY(-1px);
+    }
 
-   /* Widget Pengalih Mode Suasana (Auto-Hide di Kiri Bawah) */
+    /* Widget Pengalih Mode Suasana (Auto-Hide di Kiri Bawah) */
     .weather-switcher {
       position: fixed;
       bottom: 14px;
@@ -154,7 +161,6 @@
   <div id="morningMistOverlay"></div>
   <canvas id="weatherCanvas"></canvas>
 
-  <!-- INDIKATOR & TOMBOL UJI SUASANA (AUTO SESUAI JAM) -->
   <!-- INDIKATOR & TOMBOL UJI SUASANA (AUTO-HIDE DI POJOK KIRI BAWAH) -->
   <div id="weatherSwitcher" class="weather-switcher shadow-sm" onclick="expandWeatherSwitcher()" title="Arahkan kursor / klik untuk ubah suasana">
     <span id="weatherIcon" style="font-size: 0.95rem; line-height: 1;">🌤️</span>
@@ -178,7 +184,7 @@
           <div>
             <h6 class="mb-0 text-secondary fw-bold text-uppercase" style="letter-spacing: 1px;">Dinas Pendidikan Provinsi Jawa Timur</h6>
             <h3 class="mb-0 text-primary fw-bold text-uppercase">SMK Negeri 1 Purwoasri</h3>
-            <small class="text-muted fw-bold"><i class="bi bi-robot text-primary"></i> Manajemen Google Classroom dengan AI (Multi-Guru belajar.id)</small>
+            <small class="text-muted fw-bold"><i class="bi bi-robot text-primary"></i> Manajemen Google Classroom dengan AI (Multi-Guru & Multi-Mapel)</small>
           </div>
         </div>
         <div id="authHeaderBox" class="text-end d-flex flex-column align-items-end gap-1">
@@ -191,9 +197,9 @@
 
     <!-- PANEL SIGN-UP / REGISTRASI GURU & DATABASE PRIBADI -->
     <div id="signupPanel" class="card p-4 shadow border-primary d-none">
-      <h5 class="text-primary fw-bold mb-2"><i class="bi bi-person-plus-fill"></i> Pendaftaran Guru & Tautkan Spreadsheet Pribadi</h5>
+      <h5 class="text-primary fw-bold mb-2"><i class="bi bi-person-plus-fill"></i> Pendaftaran Guru & Tautkan Spreadsheet Utama</h5>
       <p class="text-muted small mb-3">
-        Agar kuota Google Drive masing-masing guru terpisah dan aman, silakan salin Template Spreadsheet Nilai ke Drive Anda terlebih dahulu, lalu tempelkan tautan/ID-nya di bawah ini.
+        Agar kuota Google Drive masing-masing guru terpisah dan aman, silakan salin Template Spreadsheet Nilai ke Drive Anda terlebih dahulu, lalu tempelkan tautan/ID-nya di bawah ini. (Anda dapat menambahkan Spreadsheet khusus untuk mata pelajaran lain setelah masuk).
       </p>
 
       <div class="alert alert-info small mb-3">
@@ -238,15 +244,31 @@
     <!-- KONTEN UTAMA APLIKASI (TAMPIL SETELAH LOGIN & TERDAFTAR) -->
     <div id="mainAppContainer" class="d-none">
 
-      <!-- BAR INFO GURU & LINK SPREADSHEET PRIBADI -->
-      <div class="alert alert-success d-flex justify-content-between align-items-center flex-wrap gap-2 shadow-sm">
-        <div>
-          <strong id="lblTeacherInfo">Guru: -</strong> |
-          <span class="small">Database Pribadi: <a id="linkTeacherSheet" href="#" target="_blank" class="fw-bold text-decoration-underline">Buka Spreadsheet Nilai Saya</a></span>
+      <!-- BAR INFO GURU & SWITCHER MULTI-MATA PELAJARAN -->
+      <div class="card p-3 shadow-sm border-success mb-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div>
+            <strong id="lblTeacherInfo" class="text-success">Guru: -</strong>
+            <div class="small mt-1">
+              <span class="badge bg-primary me-1" id="lblActiveMapelBadge">Mapel Aktif: Default</span>
+              <span>Database Nilai Aktif: <a id="linkTeacherSheet" href="#" target="_blank" class="fw-bold text-decoration-underline">Buka Spreadsheet Nilai</a></span>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-sm btn-primary fw-bold" onclick="openModalTambahMapel()">
+              <i class="bi bi-journal-plus me-1"></i> Kelola / Tambah Mapel
+            </button>
+            <button class="btn btn-sm btn-outline-success fw-bold" onclick="showEditProfile()">
+              <i class="bi bi-pencil-square"></i> Ganti Spreadsheet Default
+            </button>
+          </div>
         </div>
-        <button class="btn btn-sm btn-outline-success fw-bold" onclick="showEditProfile()">
-          <i class="bi bi-pencil-square"></i> Ganti Link Spreadsheet
-        </button>
+
+        <!-- DAFTAR PILL MATA PELAJARAN MILIK GURU (1 KLIK PINDAH MAPEL) -->
+        <div id="mapelQuickSwitcherBar" class="mt-3 pt-2 border-top d-flex align-items-center flex-wrap gap-2">
+          <span class="small fw-bold text-muted"><i class="bi bi-collection-fill text-primary me-1"></i> Ruang Kerja Mapel:</span>
+          <div id="mapelPillsContainer" class="d-flex flex-wrap gap-2"></div>
+        </div>
       </div>
 
       <!-- KONFIGURASI GEMINI API KEY (DISIMPAN DI LOCALSTORAGE BROWSER GURU) -->
@@ -264,15 +286,18 @@
 
       <!-- PILIH KELAS & TOPIK -->
       <div class="card p-3 shadow-sm border-primary mb-4">
-        <h5 class="card-title mb-3">Pilih Kelas & Topik Mata Pelajaran</h5>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h5 class="card-title mb-0">Pilih Kelas & Topik Mata Pelajaran</h5>
+          <span id="courseSheetSyncInfo" class="badge bg-info text-dark">Spreadsheet otomatis mengikuti Mapel / Kelas</span>
+        </div>
         <div class="row g-3">
           <div class="col-md-6">
             <label class="form-label fw-bold">Mata Pelajaran / Kelas Classroom:</label>
-            <select id="courseSelect" class="form-select" onchange="loadCoursework()"></select>
+            <select id="courseSelect" class="form-select" onchange="onCourseChanged()"></select>
           </div>
           <div class="col-md-6">
             <label class="form-label fw-bold">Topik Mata Pelajaran:</label>
-            <select id="globalTopicSelect" class="form-select" onchange="filterCourseworkByTopic()">
+            <select id="globalTopicSelect" class="form-select" onchange="onTopicChanged()">
               <option value="">-- Semua Topik / Tanpa Topik --</option>
             </select>
           </div>
@@ -313,8 +338,8 @@
               <select id="presensiWorkSelect" class="form-select border-warning fw-bold"></select>
             </div>
             <div class="mb-3">
-              <label class="form-label fw-bold text-primary">Simpan ke Kolom Pertemuan (Sheet Nilai Anda):</label>
-              <select id="presensiTargetCol" class="form-select border-primary fw-bold">
+              <label class="form-label fw-bold text-primary">Simpan ke Kolom Pertemuan (Sheet Nilai Aktif):</label>
+              <select id="presensiTargetCol" class="form-select border-primary fw-bold" onchange="saveActiveMapelPreferences()">
                 <option value="C">Pertemuan 1 (Kolom C)</option>
                 <option value="D">Pertemuan 2 (Kolom D)</option>
                 <option value="E">Pertemuan 3 (Kolom E)</option>
@@ -325,7 +350,7 @@
                 <option value="J">Pertemuan 8 (Kolom J)</option>
               </select>
             </div>
-            <button class="btn btn-warning fw-bold w-100" onclick="tutupPresensi()">🔒 Tutup Presensi & Simpan ke Spreadsheet Saya</button>
+            <button class="btn btn-warning fw-bold w-100" onclick="tutupPresensi()">🔒 Tutup Presensi & Simpan ke Spreadsheet Aktif</button>
           </div>
 
           <div id="rekapPresensiArea" class="mt-3 d-none">
@@ -353,8 +378,8 @@
               <textarea id="kunciText" class="form-control" rows="6" placeholder="Masukkan kunci jawaban atau kriteria rubrik penilaian..."></textarea>
             </div>
             <div class="mb-3 p-3 bg-light border rounded">
-              <label class="form-label fw-bold text-primary">📊 Target Kolom Nilai di Spreadsheet Pribadi Anda:</label>
-              <select id="globalTargetCol" class="form-select border-primary fw-bold">
+              <label class="form-label fw-bold text-primary">📊 Target Kolom Nilai di Spreadsheet Aktif Anda:</label>
+              <select id="globalTargetCol" class="form-select border-primary fw-bold" onchange="saveActiveMapelPreferences()">
                 <option value="W">TP 1 (Kolom W)</option>
                 <option value="X">TP 2 (Kolom X)</option>
                 <option value="Y">TP 3 (Kolom Y)</option>
@@ -386,7 +411,7 @@
               <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <strong class="text-success">💾 Aksi Massal Hasil Koreksi</strong>
                 <div class="d-flex gap-2">
-                  <button class="btn btn-success fw-bold" onclick="prosesSimpanSemuaToSheet()">💾 Simpan Semua ke Spreadsheet Saya</button>
+                  <button class="btn btn-success fw-bold" onclick="prosesSimpanSemuaToSheet()">💾 Simpan Semua ke Spreadsheet Aktif</button>
                   <button class="btn btn-primary fw-bold" onclick="prosesKirimSemuaToClassroom()">📤 Kirim Massal ke Classroom</button>
                 </div>
               </div>
@@ -452,45 +477,30 @@
               </div>
 
               <div class="row g-3">
-                <!-- 1. Pilihan Ganda -->
                 <div class="col-md-6 col-lg-3">
                   <div class="p-3 rounded border border-primary bg-primary bg-opacity-10 soal-type-card h-100">
-                    <label for="jumlahPG" class="form-label fw-bold text-primary mb-1">
-                      📝 Pilihan Ganda (A–E)
-                    </label>
+                    <label for="jumlahPG" class="form-label fw-bold text-primary mb-1">📝 Pilihan Ganda (A–E)</label>
                     <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">1 jawaban benar dari 5 opsi</small>
                     <input type="number" id="jumlahPG" class="form-control border-primary fw-bold text-center" value="5" min="0" max="50" oninput="hitungTotalSoal()">
                   </div>
                 </div>
-
-                <!-- 2. Pilihan Ganda Kompleks -->
                 <div class="col-md-6 col-lg-3">
                   <div class="p-3 rounded border border-info bg-info bg-opacity-10 soal-type-card h-100">
-                    <label for="jumlahComplex" class="form-label fw-bold text-info-emphasis mb-1">
-                      ☑️ PG Banyak Pilihan
-                    </label>
+                    <label for="jumlahComplex" class="form-label fw-bold text-info-emphasis mb-1">☑️ PG Banyak Pilihan</label>
                     <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">PG Kompleks (&gt;1 jawaban benar)</small>
                     <input type="number" id="jumlahComplex" class="form-control border-info fw-bold text-center" value="2" min="0" max="50" oninput="hitungTotalSoal()">
                   </div>
                 </div>
-
-                <!-- 3. Pilihan Ganda Benar/Salah -->
                 <div class="col-md-6 col-lg-3">
                   <div class="p-3 rounded border border-warning bg-warning bg-opacity-10 soal-type-card h-100">
-                    <label for="jumlahTrueFalse" class="form-label fw-bold text-warning-emphasis mb-1">
-                      ⚖️ PG Benar / Salah
-                    </label>
+                    <label for="jumlahTrueFalse" class="form-label fw-bold text-warning-emphasis mb-1">⚖️ PG Benar / Salah</label>
                     <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">Pernyataan Benar atau Salah</small>
                     <input type="number" id="jumlahTrueFalse" class="form-control border-warning fw-bold text-center" value="2" min="0" max="50" oninput="hitungTotalSoal()">
                   </div>
                 </div>
-
-                <!-- 4. Esai / Uraian -->
                 <div class="col-md-6 col-lg-3">
                   <div class="p-3 rounded border border-success bg-success bg-opacity-10 soal-type-card h-100">
-                    <label for="jumlahEssay" class="form-label fw-bold text-success mb-1">
-                      ✍️ Esai / Uraian
-                    </label>
+                    <label for="jumlahEssay" class="form-label fw-bold text-success mb-1">✍️ Esai / Uraian</label>
                     <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">Jawaban terbuka &amp; rubrik kunci</small>
                     <input type="number" id="jumlahEssay" class="form-control border-success fw-bold text-center" value="1" min="0" max="30" oninput="hitungTotalSoal()">
                   </div>
@@ -536,6 +546,58 @@
     </div>
   </div>
 
+  <!-- MODAL KELOLA / TAMBAH MATA PELAJARAN (1 GURU BANYAK MAPEL) -->
+  <div class="modal fade" id="modalKelolaMapel" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title fw-bold"><i class="bi bi-journal-bookmark-fill me-2"></i>Kelola Multi-Mata Pelajaran (1 Akun Guru)</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-info small mb-3">
+            <strong>Mode Multi-Mapel:</strong> Tambahkan setiap mata pelajaran/kelas yang Anda ampu beserta <strong>Spreadsheet Nilai</strong> masing-masing. Saat Anda mengklik salah satu mata pelajaran, kelas Classroom, topik, dan target spreadsheet otomatis menyesuaikan.
+            <div class="mt-1">
+              <a href="https://docs.google.com/spreadsheets/d/1L7A2QlJFv5xYRQT0zb1mmTSzrXJ3MBU-Y0Jqjw1V76Q/copy" target="_blank" class="btn btn-xs btn-success btn-sm fw-bold">📑 Salin Template Spreadsheet Baru untuk Mapel Lain</a>
+            </div>
+          </div>
+
+          <form onsubmit="submitTambahMapelGuru(event)" class="p-3 bg-light rounded border mb-3">
+            <h6 class="fw-bold text-primary mb-2">+ Tambah / Perbarui Ruang Kerja Mata Pelajaran</h6>
+            <div class="row g-2">
+              <div class="col-md-6">
+                <label class="form-label small fw-bold mb-1">Nama Mata Pelajaran <span class="text-danger">*</span>:</label>
+                <input type="text" id="inputNewMapelName" class="form-control form-control-sm" placeholder="Contoh: Koding & Kecerdasan Artifisial" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-bold mb-1">Tautkan Kelas Classroom (Opsional):</label>
+                <select id="inputNewMapelCourseId" class="form-select form-select-sm">
+                  <option value="">-- Otomatis / Pilih Saat Membuka --</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-bold mb-1">Filter Topik Classroom (Opsional):</label>
+                <input type="text" id="inputNewMapelTopic" class="form-control form-control-sm" placeholder="Contoh: Semester Ganjil">
+              </div>
+              <div class="col-md-8">
+                <label class="form-label small fw-bold mb-1">URL / ID Spreadsheet Nilai Mapel Ini <span class="text-danger">*</span>:</label>
+                <input type="text" id="inputNewMapelSheet" class="form-control form-control-sm" placeholder="https://docs.google.com/spreadsheets/d/1xxxx.../edit" required>
+              </div>
+            </div>
+            <div class="text-end mt-2">
+              <button type="submit" class="btn btn-primary btn-sm fw-bold px-3">
+                <i class="bi bi-plus-circle me-1"></i> Simpan Mata Pelajaran
+              </button>
+            </div>
+          </form>
+
+          <h6 class="fw-bold mb-2">Daftar Mata Pelajaran Tersimpan:</h6>
+          <div id="listSavedMapelModal" class="list-group"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
@@ -562,11 +624,14 @@
 
     let tokenClient;
     let accessToken = "";
-    let currentTeacher = { email: "", namaGuru: "", teacherSheetId: "", teacherSheetUrl: "" };
+    let currentTeacher = { email: "", namaGuru: "", teacherSheetId: "", teacherSheetUrl: "", defaultSheetId: "", defaultSheetUrl: "" };
+    let teacherMapelWorkspace = { activeMapelId: "default", mapels: [] };
+    let cachedCoursesList = [];
     let globalWorksData = [];
     let studentsList = [];
     let currentIndex = 0;
     let generatedQuestionsData = [];
+    let modalKelolaMapelInstance = null;
 
     window.onload = function() {
       document.getElementById('presensiTanggal').value = new Date().toISOString().split('T')[0];
@@ -589,6 +654,225 @@
       }
     };
 
+    // =========================================================================
+    // PENGELOLA MULTI-MATA PELAJARAN (1 GURU BANYAK MAPEL)
+    // =========================================================================
+    function extractSpreadsheetId(urlOrId) {
+      const val = (urlOrId || "").trim();
+      const match = val.match(/\/d\/([a-zA-Z0-9-_]+)/);
+      return match ? match[1] : val;
+    }
+
+    function getMapelStorageKey() {
+      return `SMEKSAPUR_MAPEL_WORKSPACE_${(currentTeacher.email || "guest").toLowerCase()}`;
+    }
+
+    function loadTeacherMapelWorkspace() {
+      const raw = localStorage.getItem(getMapelStorageKey());
+      const defaultEntry = {
+        id: "default",
+        namaMapel: currentTeacher.mapelGuru || "Mata Pelajaran Utama",
+        courseId: "",
+        topicName: "",
+        sheetId: currentTeacher.defaultSheetId || currentTeacher.teacherSheetId,
+        sheetUrl: currentTeacher.defaultSheetUrl || currentTeacher.teacherSheetUrl,
+        presensiCol: "C",
+        nilaiCol: "W"
+      };
+
+      if (raw) {
+        try {
+          teacherMapelWorkspace = JSON.parse(raw);
+          if (!Array.isArray(teacherMapelWorkspace.mapels) || teacherMapelWorkspace.mapels.length === 0) {
+            teacherMapelWorkspace = { activeMapelId: "default", mapels: [defaultEntry] };
+          } else {
+            const idxDef = teacherMapelWorkspace.mapels.findIndex(m => m.id === "default");
+            if (idxDef >= 0) {
+              teacherMapelWorkspace.mapels[idxDef].sheetId = defaultEntry.sheetId;
+              teacherMapelWorkspace.mapels[idxDef].sheetUrl = defaultEntry.sheetUrl;
+            }
+          }
+        } catch (e) {
+          teacherMapelWorkspace = { activeMapelId: "default", mapels: [defaultEntry] };
+        }
+      } else {
+        teacherMapelWorkspace = { activeMapelId: "default", mapels: [defaultEntry] };
+      }
+      saveTeacherMapelWorkspace();
+    }
+
+    function saveTeacherMapelWorkspace() {
+      localStorage.setItem(getMapelStorageKey(), JSON.stringify(teacherMapelWorkspace));
+    }
+
+    function getActiveMapelObj() {
+      return teacherMapelWorkspace.mapels.find(m => m.id === teacherMapelWorkspace.activeMapelId)
+        || teacherMapelWorkspace.mapels[0];
+    }
+
+    function renderMapelPills() {
+      const container = document.getElementById('mapelPillsContainer');
+      const modalList = document.getElementById('listSavedMapelModal');
+      if (!container) return;
+
+      container.innerHTML = teacherMapelWorkspace.mapels.map(m => {
+        const isActive = m.id === teacherMapelWorkspace.activeMapelId;
+        const btnClass = isActive ? "btn-primary fw-bold shadow-sm" : "btn-outline-primary bg-white";
+        const icon = isActive ? "bi-check-circle-fill" : "bi-journal-text";
+        return `
+          <button type="button" class="btn btn-sm ${btnClass} mapel-pill" onclick="switchActiveMapel('${m.id}')">
+            <i class="bi ${icon} me-1"></i>${m.namaMapel}
+          </button>`;
+      }).join("");
+
+      if (modalList) {
+        modalList.innerHTML = teacherMapelWorkspace.mapels.map(m => {
+          const isActive = m.id === teacherMapelWorkspace.activeMapelId;
+          const delBtn = m.id !== "default"
+            ? `<button type="button" class="btn btn-sm btn-outline-danger" onclick="hapusMapelGuru('${m.id}')" title="Hapus Mapel"><i class="bi bi-trash"></i></button>`
+            : `<span class="badge bg-secondary">Utama</span>`;
+          return `
+            <div class="list-group-item d-flex justify-content-between align-items-center gap-2 ${isActive ? 'border-primary bg-primary bg-opacity-10' : ''}">
+              <div>
+                <div class="fw-bold">${m.namaMapel} ${isActive ? '<span class="badge bg-success ms-1">Aktif</span>' : ''}</div>
+                <div class="small text-muted">Sheet ID: <code>${m.sheetId}</code> ${m.topicName ? '| Topik: ' + m.topicName : ''}</div>
+              </div>
+              <div class="d-flex gap-1 align-items-center">
+                <button type="button" class="btn btn-sm btn-primary" onclick="switchActiveMapel('${m.id}')">Gunakan</button>
+                ${delBtn}
+              </div>
+            </div>`;
+        }).join("");
+      }
+    }
+
+    async function switchActiveMapel(mapelId, autoToast = true) {
+      const found = teacherMapelWorkspace.mapels.find(m => m.id === mapelId);
+      if (!found) return;
+
+      teacherMapelWorkspace.activeMapelId = found.id;
+      saveTeacherMapelWorkspace();
+
+      // Sinkronkan Spreadsheet Aktif
+      currentTeacher.teacherSheetId = found.sheetId;
+      currentTeacher.teacherSheetUrl = found.sheetUrl;
+
+      document.getElementById('lblActiveMapelBadge').innerText = `Mapel Aktif: ${found.namaMapel}`;
+      document.getElementById('linkTeacherSheet').href = found.sheetUrl;
+      document.getElementById('presensiTargetCol').value = found.presensiCol || "C";
+      document.getElementById('globalTargetCol').value = found.nilaiCol || "W";
+
+      renderAuthHeaderBox();
+      renderMapelPills();
+
+      // Otomatis pilih kelas Classroom jika ditautkan
+      const courseSelect = document.getElementById('courseSelect');
+      if (found.courseId && courseSelect) {
+        courseSelect.value = found.courseId;
+        await loadCoursework(found.topicName || "");
+      } else if (found.topicName) {
+        const topSel = document.getElementById('globalTopicSelect');
+        if (topSel) {
+          topSel.value = found.topicName;
+          filterCourseworkByTopic();
+        }
+      }
+
+      if (autoToast) {
+        Swal.fire({
+          toast: true,
+          position: "top-end",
+          icon: "success",
+          title: `Beralih ke Mapel: ${found.namaMapel}`,
+          showConfirmButton: false,
+          timer: 2000
+        });
+      }
+    }
+
+    function openModalTambahMapel() {
+      const sel = document.getElementById('inputNewMapelCourseId');
+      sel.innerHTML = '<option value="">-- Tidak Dikunci ke 1 Kelas (Fleksibel) --</option>';
+      cachedCoursesList.forEach(c => {
+        sel.innerHTML += `<option value="${c.id}">${c.name} ${c.section ? '(' + c.section + ')' : ''}</option>`;
+      });
+      renderMapelPills();
+      if (!modalKelolaMapelInstance) {
+        modalKelolaMapelInstance = new bootstrap.Modal(document.getElementById('modalKelolaMapel'));
+      }
+      modalKelolaMapelInstance.show();
+    }
+
+    function submitTambahMapelGuru(e) {
+      e.preventDefault();
+      const namaMapel = document.getElementById('inputNewMapelName').value.trim();
+      const courseId = document.getElementById('inputNewMapelCourseId').value;
+      const topicName = document.getElementById('inputNewMapelTopic').value.trim();
+      const rawSheet = document.getElementById('inputNewMapelSheet').value.trim();
+      const sheetId = extractSpreadsheetId(rawSheet);
+
+      if (!namaMapel || !sheetId) {
+        return Swal.fire("Peringatan", "Nama Mata Pelajaran dan Link/ID Spreadsheet wajib diisi!", "warning");
+      }
+
+      const sheetUrl = rawSheet.startsWith("http")
+        ? rawSheet
+        : `https://docs.google.com/spreadsheets/d/${sheetId}/edit`;
+
+      const newId = "mapel_" + Date.now();
+      teacherMapelWorkspace.mapels.push({
+        id: newId,
+        namaMapel,
+        courseId,
+        topicName,
+        sheetId,
+        sheetUrl,
+        presensiCol: "C",
+        nilaiCol: "W"
+      });
+
+      document.getElementById('inputNewMapelName').value = "";
+      document.getElementById('inputNewMapelTopic').value = "";
+      document.getElementById('inputNewMapelSheet').value = "";
+
+      switchActiveMapel(newId, false);
+      Swal.fire("Berhasil!", `Mata pelajaran "${namaMapel}" berhasil ditambahkan dan diaktifkan.`, "success");
+    }
+
+    function hapusMapelGuru(mapelId) {
+      if (mapelId === "default") return;
+      teacherMapelWorkspace.mapels = teacherMapelWorkspace.mapels.filter(m => m.id !== mapelId);
+      if (teacherMapelWorkspace.activeMapelId === mapelId) {
+        switchActiveMapel("default", false);
+      } else {
+        saveTeacherMapelWorkspace();
+        renderMapelPills();
+      }
+    }
+
+    function saveActiveMapelPreferences() {
+      const active = getActiveMapelObj();
+      if (!active) return;
+      active.presensiCol = document.getElementById('presensiTargetCol').value;
+      active.nilaiCol = document.getElementById('globalTargetCol').value;
+      saveTeacherMapelWorkspace();
+    }
+
+    async function onCourseChanged() {
+      const selectedCourseId = document.getElementById('courseSelect').value;
+      // Cek apakah ada mapel yang tertaut langsung ke kelas ini
+      const matchedMapel = teacherMapelWorkspace.mapels.find(m => m.courseId && String(m.courseId) === String(selectedCourseId));
+      if (matchedMapel && matchedMapel.id !== teacherMapelWorkspace.activeMapelId) {
+        await switchActiveMapel(matchedMapel.id, true);
+      } else {
+        await loadCoursework();
+      }
+    }
+
+    function onTopicChanged() {
+      filterCourseworkByTopic();
+    }
+
     // Helper Merender Badge Akun, Tombol Buka Classroom & Tombol Copy Sheet ID di Pojok Atas
     function renderAuthHeaderBox() {
       const box = document.getElementById('authHeaderBox');
@@ -597,7 +881,7 @@
       const sheetId = currentTeacher.teacherSheetId || "";
       const copyBtnHtml = sheetId
         ? `<button type="button" class="btn btn-sm btn-outline-light bg-dark bg-opacity-75 text-white border-secondary py-1 px-2 shadow-sm"
-                   style="font-size: 0.78rem;" onclick="copyTeacherSheetId()" title="Salin ID Spreadsheet Pribadi: ${sheetId}">
+                   style="font-size: 0.78rem;" onclick="copyTeacherSheetId()" title="Salin ID Spreadsheet Aktif: ${sheetId}">
              <i class="bi bi-clipboard-check me-1"></i> Copy Sheet ID
            </button>`
         : "";
@@ -704,7 +988,12 @@
       Swal.close();
 
       if (prof.success && prof.isRegistered) {
-        currentTeacher = prof;
+        currentTeacher = {
+          ...prof,
+          defaultSheetId: prof.teacherSheetId,
+          defaultSheetUrl: prof.teacherSheetUrl
+        };
+        loadTeacherMapelWorkspace();
         renderAuthHeaderBox();
         activateMainWorkspace();
       } else {
@@ -729,8 +1018,12 @@
 
       if (res.success) {
         currentTeacher.namaGuru = res.namaGuru;
+        currentTeacher.mapelGuru = payload.mapelGuru;
         currentTeacher.teacherSheetId = res.teacherSheetId;
         currentTeacher.teacherSheetUrl = res.teacherSheetUrl;
+        currentTeacher.defaultSheetId = res.teacherSheetId;
+        currentTeacher.defaultSheetUrl = res.teacherSheetUrl;
+        loadTeacherMapelWorkspace();
         renderAuthHeaderBox();
         document.getElementById('signupPanel').classList.add('d-none');
         Swal.fire("Berhasil!", res.message, "success");
@@ -743,23 +1036,23 @@
     function showEditProfile() {
       document.getElementById('regEmail').value = currentTeacher.email;
       document.getElementById('regNama').value = currentTeacher.namaGuru || "";
-      document.getElementById('regSheetUrl').value = currentTeacher.teacherSheetUrl || "";
+      document.getElementById('regSheetUrl').value = currentTeacher.defaultSheetUrl || currentTeacher.teacherSheetUrl || "";
       document.getElementById('signupPanel').classList.remove('d-none');
     }
 
     async function activateMainWorkspace() {
       document.getElementById('mainAppContainer').classList.remove('d-none');
       document.getElementById('lblTeacherInfo').innerText = `Guru: ${currentTeacher.namaGuru} (${currentTeacher.email})`;
-      document.getElementById('linkTeacherSheet').href = currentTeacher.teacherSheetUrl;
 
       const resCourses = await callGasApi("getCourses");
       const select = document.getElementById('courseSelect');
       select.innerHTML = '<option value="">-- Pilih Kelas Classroom Anda --</option>';
-      if (resCourses.success) {
-        resCourses.data.forEach(c => {
-          select.innerHTML += `<option value="${c.id}" data-link="${c.alternateLink || ''}">${c.name} ${c.section ? '(' + c.section + ')' : ''}</option>`;
-        });
-      }
+      cachedCoursesList = resCourses.success ? resCourses.data : [];
+      cachedCoursesList.forEach(c => {
+        select.innerHTML += `<option value="${c.id}" data-link="${c.alternateLink || ''}">${c.name} ${c.section ? '(' + c.section + ')' : ''}</option>`;
+      });
+
+      await switchActiveMapel(teacherMapelWorkspace.activeMapelId || "default", false);
     }
 
     function saveGeminiKeyLocal() {
@@ -771,7 +1064,7 @@
       Swal.fire("Tersimpan", "Gemini API Key disimpan aman di browser Anda.", "success");
     }
 
-    async function loadCoursework() {
+    async function loadCoursework(preselectTopic = "") {
       const courseId = document.getElementById('courseSelect').value;
       if (!courseId) return;
 
@@ -784,6 +1077,10 @@
       topSel.innerHTML = '<option value="">-- Semua Topik / Tanpa Topik --</option>';
       if (resTopics.success) {
         resTopics.data.forEach(t => topSel.innerHTML += `<option value="${t}">${t}</option>`);
+      }
+
+      if (preselectTopic) {
+        topSel.value = preselectTopic;
       }
 
       globalWorksData = resWork.success ? resWork.data : [];
@@ -812,7 +1109,10 @@
 
     async function submitPresensi() {
       const courseId = document.getElementById('courseSelect').value;
-      const mapelName = document.getElementById('globalTopicSelect').value || document.getElementById('courseSelect').selectedOptions[0].text;
+      const activeMapel = getActiveMapelObj();
+      const mapelName = document.getElementById('globalTopicSelect').value
+        || (activeMapel ? activeMapel.namaMapel : "")
+        || document.getElementById('courseSelect').selectedOptions[0].text;
       const tanggal = document.getElementById('presensiTanggal').value;
       const jam = document.getElementById('presensiJam').value;
       if (!courseId || !tanggal || !jam) return Swal.fire("Peringatan", "Lengkapi kelas, tanggal, dan jam!", "warning");
@@ -829,7 +1129,7 @@
       const targetCol = document.getElementById('presensiTargetCol').value;
       if (!courseId || !courseworkId) return Swal.fire("Peringatan", "Pilih kelas dan tugas presensi!", "warning");
 
-      Swal.fire({ title: "Merekap ke Spreadsheet Anda...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      Swal.fire({ title: "Merekap ke Spreadsheet Aktif...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       const res = await callGasApi("closeAndMovePresensi", {
         courseId, courseworkId, targetCol, teacherSheetId: currentTeacher.teacherSheetId
       });
@@ -939,7 +1239,7 @@
           grade: c.querySelector('.grade-input').value
         });
       });
-      Swal.fire({ title: "Menyimpan ke Spreadsheet Anda...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      Swal.fire({ title: "Menyimpan ke Spreadsheet Aktif...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       const res = await callGasApi("simpanSemuaNilaiToSheet", {
         teacherSheetId: currentTeacher.teacherSheetId,
         dataNilaiArray: arr,
@@ -1037,16 +1337,11 @@
 
     function getBadgeInfoByTipe(tipe) {
       switch (tipe) {
-        case "PG":
-          return { label: "Pilihan Ganda (A-E)", cls: "bg-primary" };
-        case "COMPLEX":
-          return { label: "PG Banyak Pilihan (Kompleks)", cls: "bg-info text-dark" };
-        case "TRUEFALSE":
-          return { label: "PG Benar / Salah", cls: "bg-warning text-dark" };
-        case "ESSAY":
-          return { label: "Esai / Uraian", cls: "bg-success" };
-        default:
-          return { label: tipe || "Soal", cls: "bg-secondary" };
+        case "PG": return { label: "Pilihan Ganda (A-E)", cls: "bg-primary" };
+        case "COMPLEX": return { label: "PG Banyak Pilihan (Kompleks)", cls: "bg-info text-dark" };
+        case "TRUEFALSE": return { label: "PG Benar / Salah", cls: "bg-warning text-dark" };
+        case "ESSAY": return { label: "Esai / Uraian", cls: "bg-success" };
+        default: return { label: tipe || "Soal", cls: "bg-secondary" };
       }
     }
 
@@ -1055,12 +1350,8 @@
       const apiKey = localStorage.getItem("GEMINI_API_KEY_GURU") || "";
       const { pg, complex, tf, essay, total } = hitungTotalSoal();
 
-      if (!tpAtpText) {
-        return Swal.fire("Peringatan", "Isi Materi / Tujuan Pembelajaran (TP/ATP) terlebih dahulu!", "warning");
-      }
-      if (total <= 0) {
-        return Swal.fire("Peringatan", "Minimal isi 1 soal pada salah satu bentuk soal!", "warning");
-      }
+      if (!tpAtpText) return Swal.fire("Peringatan", "Isi Materi / Tujuan Pembelajaran (TP/ATP) terlebih dahulu!", "warning");
+      if (total <= 0) return Swal.fire("Peringatan", "Minimal isi 1 soal pada salah satu bentuk soal!", "warning");
 
       const batches = [
         { tipeSoal: "PG", label: "Pilihan Ganda (A-E)", jumlahSoal: pg },
@@ -1266,7 +1557,6 @@
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         if (activeWeatherMode === "PAGI") {
-          // Salju lembut berpendar di tengah kabut embun pagi
           particles.forEach(p => {
             p.y += p.speedY;
             p.x += Math.sin(p.angle) * 0.65;
@@ -1287,7 +1577,6 @@
             }
           });
         } else if (activeWeatherMode === "SIANG") {
-          // Salju turun lalu berubah menjadi kristal salju berkilau
           particles.forEach(p => {
             p.y += p.speedY;
             p.x += Math.sin(p.angle) * 0.85;
@@ -1315,7 +1604,6 @@
             }
           });
         } else if (activeWeatherMode === "MALAM") {
-          // 1. Air hujan turun miring dengan kilau terang
           ctx.save();
           ctx.strokeStyle = "rgba(224, 242, 254, 0.65)";
           ctx.shadowColor = "rgba(56, 189, 248, 0.6)";
@@ -1336,7 +1624,6 @@
           });
           ctx.restore();
 
-          // 2. Cahaya kunang-kunang kuning keemasan berpendar terang
           fireflies.forEach(f => {
             f.x += f.vx + Math.sin(f.phase) * 0.4;
             f.y += f.vy + Math.cos(f.phase) * 0.3;
