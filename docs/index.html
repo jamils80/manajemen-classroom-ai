@@ -860,8 +860,18 @@
 
     async function onCourseChanged() {
       const selectedCourseId = document.getElementById('courseSelect').value;
-      // Cek apakah ada mapel yang tertaut langsung ke kelas ini
-      const matchedMapel = teacherMapelWorkspace.mapels.find(m => m.courseId && String(m.courseId) === String(selectedCourseId));
+      const activeMapel = getActiveMapelObj();
+
+      // Jika mapel aktif sudah tertaut ke kelas ini, pertahankan mapel aktif (mendukung 1 kelas banyak mapel)
+      if (activeMapel && String(activeMapel.courseId) === String(selectedCourseId)) {
+        await loadCoursework(activeMapel.topicName || "");
+        return;
+      }
+
+      // Jika pindah ke kelas lain yang punya tautan mapel khusus, otomatis aktifkan mapel tersebut
+      const matchedMapel = teacherMapelWorkspace.mapels.find(
+        m => m.courseId && String(m.courseId) === String(selectedCourseId)
+      );
       if (matchedMapel && matchedMapel.id !== teacherMapelWorkspace.activeMapelId) {
         await switchActiveMapel(matchedMapel.id, true);
       } else {
