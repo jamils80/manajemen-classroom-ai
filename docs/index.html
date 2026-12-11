@@ -9,8 +9,15 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
+    :root {
+      --sidebar-width: 268px;
+      --sidebar-mini-width: 68px;
+      --topbar-height: 62px;
+    }
+
     body {
-      padding: 20px;
+      margin: 0;
+      padding: 0;
       min-height: 100vh;
       font-family: 'Segoe UI', Roboto, Arial, sans-serif;
       position: relative;
@@ -53,34 +60,262 @@
       z-index: 2;
     }
 
-    .container {
+    /* =====================================================================
+       SIDEBAR NAVIGASI SAMPING (COLLAPSIBLE / AUTO-HIDE)
+       ===================================================================== */
+    .app-sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-width);
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #f8fafc;
+      z-index: 1040;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 4px 0 24px rgba(15, 23, 42, 0.25);
+      transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1), transform 0.28s ease;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    /* Mode Minimized (Ikon Ramping) */
+    body.sidebar-collapsed .app-sidebar {
+      width: var(--sidebar-mini-width);
+    }
+
+    /* Auto-Expand sementara saat kursor mengarah ke sidebar yang ter-minimize */
+    body.sidebar-collapsed .app-sidebar:hover {
+      width: var(--sidebar-width);
+      box-shadow: 8px 0 32px rgba(15, 23, 42, 0.45);
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      min-height: var(--topbar-height);
+      gap: 10px;
+    }
+
+    .sidebar-brand-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .sidebar-logo {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .sidebar-text {
+      transition: opacity 0.2s ease;
+      white-space: nowrap;
+    }
+
+    body.sidebar-collapsed .app-sidebar:not(:hover) .sidebar-text,
+    body.sidebar-collapsed .app-sidebar:not(:hover) .sidebar-section-label,
+    body.sidebar-collapsed .app-sidebar:not(:hover) .sidebar-workspace-box {
+      opacity: 0;
+      pointer-events: none;
+      width: 0;
+      display: none;
+    }
+
+    .btn-toggle-sidebar {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #e2e8f0;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    .btn-toggle-sidebar:hover {
+      background: rgba(59, 130, 246, 0.6);
+      color: #fff;
+    }
+
+    /* Profil & Ruang Kerja di Sidebar */
+    .sidebar-profile-box {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(30, 41, 59, 0.55);
+    }
+
+    .sidebar-section-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      font-weight: 700;
+      padding: 12px 16px 4px;
+      white-space: nowrap;
+    }
+
+    /* Daftar Menu Navigasi Sidebar */
+    .sidebar-nav {
+      list-style: none;
+      padding: 6px 10px;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sidebar-nav-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .sidebar-nav-btn i,
+    .sidebar-nav-btn .nav-emoji {
+      font-size: 1.15rem;
+      width: 24px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .sidebar-nav-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+
+    .sidebar-nav-btn.active {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* =====================================================================
+       WRAPPER UTAMA & TOP BAR RINGKAS 1 BARIS
+       ===================================================================== */
+    .app-main-wrapper {
       position: relative;
       z-index: 5;
+      margin-left: var(--sidebar-width);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: margin-left 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    body.sidebar-collapsed .app-main-wrapper {
+      margin-left: var(--sidebar-mini-width);
+    }
+
+    .app-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 1020;
+      min-height: var(--topbar-height);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.08);
+      padding: 8px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .topbar-selectors {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .topbar-select-group {
+      display: flex;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 2px 8px;
+      flex: 1;
+      min-width: 190px;
+      max-width: 310px;
+    }
+
+    .topbar-select-group label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #475569;
+      margin-right: 6px;
+      white-space: nowrap;
+    }
+
+    .topbar-select-group select {
+      border: none;
+      background: transparent;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #0f172a;
+      padding: 3px 4px;
+      box-shadow: none !important;
+    }
+
+    .app-content-area {
+      padding: 16px 20px 60px;
+      flex: 1;
     }
 
     .card {
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       border-radius: 12px;
-      background-color: rgba(255, 255, 255, 0.88) !important;
-      backdrop-filter: blur(5px);
-      -webkit-backdrop-filter: blur(5px);
-      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14) !important;
+      background-color: rgba(255, 255, 255, 0.9) !important;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12) !important;
     }
     pre { white-space: pre-wrap; font-family: inherit; font-size: 0.95rem; }
-    .header-logo { max-height: 75px; width: auto; object-fit: contain; }
-    .nav-tabs .nav-link { border-radius: 8px 8px 0 0 !important; margin-right: 4px; }
-    #presensi-tab { background-color: rgba(232, 245, 233, 0.92) !important; }
-    #presensi-tab.active { background-color: #a5d6a7 !important; }
-    #koreksi-tab { background-color: rgba(227, 242, 253, 0.92) !important; }
-    #koreksi-tab.active { background-color: #90caf9 !important; }
-    #input-tugas-tab { background-color: rgba(255, 243, 224, 0.92) !important; }
-    #input-tugas-tab.active { background-color: #ffcc80 !important; }
-    #generate-kuis-tab { background-color: rgba(243, 229, 245, 0.92) !important; }
-    #generate-kuis-tab.active { background-color: #ce93d8 !important; }
-    #forum-tab { background-color: rgba(224, 247, 250, 0.92) !important; }
-    #forum-tab.active { background-color: #80deea !important; }
-    #jurnal-tab { background-color: rgba(254, 249, 195, 0.95) !important; }
-    #jurnal-tab.active { background-color: #fde047 !important; }
 
     .soal-type-card {
       transition: all 0.2s ease-in-out;
@@ -126,20 +361,19 @@
     .jurnal-name-input:focus {
       background-color: #fef08a;
     }
-    /* Menghilangkan panah spinner pada input number tabel jurnal */
     .jurnal-cell-input::-webkit-outer-spin-button,
     .jurnal-cell-input::-webkit-inner-spin-button {
       -webkit-appearance: none;
       margin: 0;
     }
 
-    /* Widget Pengalih Mode Suasana (Auto-Hide di Kiri Bawah) */
+    /* Widget Pengalih Mode Suasana (Pojok Kanan Bawah agar tidak bertabrakan dengan Sidebar Kiri) */
     .weather-switcher {
       position: fixed;
       bottom: 14px;
-      left: 14px;
-      z-index: 20;
-      background: rgba(15, 23, 42, 0.45);
+      right: 14px;
+      z-index: 1030;
+      background: rgba(15, 23, 42, 0.55);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       border: 1px solid rgba(255, 255, 255, 0.2);
@@ -153,7 +387,7 @@
       max-width: 36px;
       overflow: hidden;
       white-space: nowrap;
-      opacity: 0.55;
+      opacity: 0.6;
       cursor: pointer;
       transition: max-width 0.35s ease, opacity 0.25s ease, background 0.25s ease, padding 0.25s ease;
     }
@@ -161,7 +395,7 @@
     .weather-switcher.expanded {
       max-width: 440px;
       opacity: 1;
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.9);
       padding: 5px 12px;
       cursor: default;
     }
@@ -191,6 +425,21 @@
       color: #ffffff;
       font-weight: 600;
     }
+
+    /* Responsif Mobile */
+    @media (max-width: 768px) {
+      .app-sidebar {
+        transform: translateX(-100%);
+        width: var(--sidebar-width) !important;
+      }
+      body.sidebar-mobile-open .app-sidebar {
+        transform: translateX(0);
+      }
+      .app-main-wrapper,
+      body.sidebar-collapsed .app-main-wrapper {
+        margin-left: 0 !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -198,7 +447,7 @@
   <div id="morningMistOverlay"></div>
   <canvas id="weatherCanvas"></canvas>
 
-  <!-- INDIKATOR & TOMBOL UJI SUASANA -->
+  <!-- WIDGET UJI SUASANA (POJOK KANAN BAWAH) -->
   <div id="weatherSwitcher" class="weather-switcher shadow-sm" onclick="expandWeatherSwitcher()" title="Arahkan kursor / klik untuk ubah suasana">
     <span id="weatherIcon" style="font-size: 0.95rem; line-height: 1;">🌤️</span>
     <div class="weather-controls">
@@ -210,494 +459,601 @@
     </div>
   </div>
 
-  <div class="container">
+  <!-- =====================================================================
+       SIDEBAR NAVIGASI SAMPING (COLLAPSIBLE / AUTO-HIDE)
+       ===================================================================== -->
+  <aside class="app-sidebar" id="appSidebar">
+    <!-- Brand Sekolah & Tombol Collapse -->
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-info">
+        <img src="https://drive.google.com/thumbnail?id=1KZZymSyz_c9hLLoV2Rcx5_VrabMre6Db&sz=w200"
+             onerror="this.style.display='none'" alt="Logo" class="sidebar-logo">
+        <div class="sidebar-text">
+          <div class="fw-bold text-white" style="font-size: 0.85rem; line-height: 1.15;">SMKN 1 PURWOASRI</div>
+          <small class="text-info" style="font-size: 0.7rem;">Classroom &amp; AI Hub</small>
+        </div>
+      </div>
+      <button type="button" class="btn-toggle-sidebar" onclick="toggleSidebarCollapse()" title="Perkecil / Kunci Lebar Navigasi">
+        <i id="sidebarToggleIcon" class="bi bi-layout-sidebar-inset"></i>
+      </button>
+    </div>
 
-    <!-- HEADER INSTANSI -->
-    <div class="card p-3 shadow-sm mb-4 border-0">
-      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div class="d-flex align-items-center gap-3">
-          <img src="https://drive.google.com/thumbnail?id=1KZZymSyz_c9hLLoV2Rcx5_VrabMre6Db&sz=w400"
-               onerror="this.style.display='none'" alt="Logo SMKN 1 Purwoasri" class="header-logo">
-          <div>
-            <h6 class="mb-0 text-secondary fw-bold text-uppercase" style="letter-spacing: 1px;">Dinas Pendidikan Provinsi Jawa Timur</h6>
-            <h3 class="mb-0 text-primary fw-bold text-uppercase">SMK Negeri 1 Purwoasri</h3>
-            <small class="text-muted fw-bold"><i class="bi bi-robot text-primary"></i> Manajemen Google Classroom dengan AI (Multi-Guru & Multi-Mapel)</small>
+    <!-- Info Guru & Ruang Kerja Mapel di Sidebar -->
+    <div class="sidebar-profile-box">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-person-circle fs-4 text-success flex-shrink-0"></i>
+        <div class="sidebar-text overflow-hidden">
+          <div id="lblTeacherInfo" class="fw-bold text-truncate" style="font-size: 0.8rem;">Belum Login</div>
+          <div id="lblTeacherEmailSub" class="text-secondary text-truncate" style="font-size: 0.7rem;">Silakan login @belajar.id</div>
+        </div>
+      </div>
+
+      <!-- Ruang Kerja Mapel Aktif + Quick Switch -->
+      <div id="sidebarWorkspaceSection" class="sidebar-workspace-box mt-2 pt-2 border-top border-secondary border-opacity-25 d-none">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span style="font-size: 0.68rem;" class="text-uppercase text-info fw-bold">Ruang Kerja Mapel:</span>
+          <button type="button" class="btn btn-xs btn-outline-info py-0 px-1" style="font-size: 0.68rem;" onclick="openModalTambahMapel()" title="Kelola Mapel & Kelas">
+            <i class="bi bi-plus-lg"></i> Kelola
+          </button>
+        </div>
+        <div id="mapelPillsContainer" class="d-flex flex-wrap gap-1"></div>
+      </div>
+    </div>
+
+    <!-- Menu Utama (Terhubung dengan Bootstrap Tab Pane) -->
+    <div class="sidebar-section-label">Menu Pembelajaran</div>
+    <ul class="sidebar-nav" id="sidebarMainNav" role="tablist">
+      <li>
+        <button type="button" class="sidebar-nav-btn active" id="presensi-tab" data-bs-toggle="tab" data-bs-target="#presensi-pane" role="tab" onclick="onSidebarMenuClick(this)">
+          <span class="nav-emoji">📅</span>
+          <span class="sidebar-text">Presensi Siswa</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="sidebar-nav-btn" id="koreksi-tab" data-bs-toggle="tab" data-bs-target="#koreksi-pane" role="tab" onclick="onSidebarMenuClick(this)">
+          <span class="nav-emoji">🤖</span>
+          <span class="sidebar-text">Koreksi Tugas AI</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="sidebar-nav-btn" id="input-tugas-tab" data-bs-toggle="tab" data-bs-target="#input-tugas-pane" role="tab" onclick="onSidebarMenuClick(this)">
+          <span class="nav-emoji">📝</span>
+          <span class="sidebar-text">Posting Materi/Tugas</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="sidebar-nav-btn" id="generate-kuis-tab" data-bs-toggle="tab" data-bs-target="#generate-kuis-pane" role="tab" onclick="onSidebarMenuClick(this)">
+          <span class="nav-emoji">🧩</span>
+          <span class="sidebar-text">Generator Kuis AI</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="sidebar-nav-btn" id="forum-tab" data-bs-toggle="tab" data-bs-target="#forum-pane" role="tab" onclick="onSidebarMenuClick(this)">
+          <span class="nav-emoji">📢</span>
+          <span class="sidebar-text">Posting Forum</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="sidebar-nav-btn" id="jurnal-tab" data-bs-toggle="tab" data-bs-target="#jurnal-pane" role="tab" onclick="onSidebarMenuClick(this); loadDataJurnal();">
+          <span class="nav-emoji">📒</span>
+          <span class="sidebar-text">Jurnal Presensi &amp; Nilai</span>
+        </button>
+      </li>
+    </ul>
+
+    <!-- Footer Sidebar: Pengaturan API Key, Spreadsheet & Ruang Kerja -->
+    <div class="sidebar-footer">
+      <div class="sidebar-section-label px-1 pt-0">Konfigurasi</div>
+      <button type="button" class="sidebar-nav-btn py-2" onclick="openModalPengaturan()">
+        <i class="bi bi-gear-fill text-warning"></i>
+        <span class="sidebar-text">Pengaturan &amp; API Key <span id="sidebarGeminiDot" class="badge bg-secondary ms-1" style="font-size:0.62rem;">!</span></span>
+      </button>
+      <a id="linkTeacherSheet" href="#" target="_blank" class="sidebar-nav-btn py-2 text-decoration-none">
+        <i class="bi bi-file-earmark-spreadsheet-fill text-success"></i>
+        <span class="sidebar-text">Buka Spreadsheet Saya</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- =====================================================================
+       WRAPPER KONTEN KANAN (TOP BAR RINGKAS + AREA KERJA)
+       ===================================================================== -->
+  <div class="app-main-wrapper">
+
+    <!-- TOP BAR RINGKAS 1 BARIS -->
+    <header class="app-topbar">
+      <div class="d-flex align-items-center gap-2">
+        <!-- Tombol Menu Mobile -->
+        <button type="button" class="btn btn-sm btn-outline-dark d-md-none" onclick="toggleMobileSidebar()">
+          <i class="bi bi-list fs-5"></i>
+        </button>
+
+        <!-- Dropdown Kelas & Topik Aktif (Muncul setelah Login) -->
+        <div id="topbarWorkspaceControls" class="topbar-selectors d-none">
+          <div class="topbar-select-group">
+            <label for="courseSelect"><i class="bi bi-easel text-primary"></i> Kelas:</label>
+            <select id="courseSelect" class="form-select form-select-sm" onchange="onCourseChanged()"></select>
+          </div>
+          <div class="topbar-select-group">
+            <label for="globalTopicSelect"><i class="bi bi-bookmark-star text-success"></i> Mapel/Topik:</label>
+            <select id="globalTopicSelect" class="form-select form-select-sm" onchange="onTopicChanged()">
+              <option value="">-- Semua Topik --</option>
+            </select>
+          </div>
+          <span class="badge bg-primary py-2 px-2 d-none d-xl-inline-block" id="lblActiveMapelBadge">Ruang Kerja: Utama</span>
+        </div>
+
+        <!-- Judul Singkat sebelum Login -->
+        <div id="topbarGuestTitle" class="fw-bold text-primary">
+          <i class="bi bi-robot me-1"></i> Manajemen Google Classroom dengan AI — SMK Negeri 1 Purwoasri
+        </div>
+      </div>
+
+      <!-- Tombol Login / Aksi Cepat Pojok Kanan Atas -->
+      <div id="authHeaderBox" class="d-flex align-items-center gap-2">
+        <button id="btnGoogleLogin" class="btn btn-primary btn-sm fw-bold shadow-sm px-3 py-2" onclick="startGoogleLogin()">
+          <i class="bi bi-google me-1"></i> Login Akun belajar.id
+        </button>
+      </div>
+    </header>
+
+    <!-- AREA KONTEN UTAMA -->
+    <main class="app-content-area">
+
+      <!-- PANEL SIGN-UP / REGISTRASI GURU & DATABASE PRIBADI -->
+      <div id="signupPanel" class="card p-4 shadow border-primary d-none">
+        <h5 class="text-primary fw-bold mb-2"><i class="bi bi-person-plus-fill"></i> Pendaftaran Guru & Tautkan Spreadsheet Database</h5>
+        <p class="text-muted small mb-3">
+          Cukup <strong>1 file Spreadsheet</strong> ini untuk menampung seluruh data presensi dan nilai dari semua kelas serta mata pelajaran yang Anda ampu. Salin Template terlebih dahulu ke Google Drive Anda, lalu tempelkan tautannya di bawah.
+        </p>
+
+        <div class="alert alert-info small mb-3">
+          <strong>Langkah Cepat (Cukup 1 Kali):</strong>
+          <ol class="mb-0 mt-1">
+            <li>Klik tombol <a href="https://docs.google.com/spreadsheets/d/1L7A2QlJFv5xYRQT0zb1mmTSzrXJ3MBU-Y0Jqjw1V76Q/copy" target="_blank" class="btn btn-sm btn-success fw-bold mx-1">📑 Salin Template Spreadsheet ke Drive Saya</a></li>
+            <li>Pada Spreadsheet baru Anda, klik tombol <strong>Bagikan (Share)</strong> di pojok kanan atas &rarr; ubah Akses Umum menjadi <strong>Siapa saja yang memiliki link &rarr; Editor</strong>.</li>
+            <li>Salin URL Spreadsheet Anda dan tempel pada kolom di bawah.</li>
+          </ol>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Email belajar.id:</label>
+            <input type="text" id="regEmail" class="form-control bg-light" readonly>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Nama Lengkap & Gelar <span class="text-danger">*</span>:</label>
+            <input type="text" id="regNama" class="form-control" placeholder="Contoh: Jamil, S.Kom.">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">NIP / NUPTK (Opsional):</label>
+            <input type="text" id="regNip" class="form-control" placeholder="-">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Mata Pelajaran Utama:</label>
+            <input type="text" id="regMapel" class="form-control" placeholder="Contoh: Administrasi Sistem Jaringan">
+          </div>
+          <div class="col-md-8">
+            <label class="form-label fw-bold">Link URL atau ID Spreadsheet Pribadi Anda <span class="text-danger">*</span>:</label>
+            <input type="text" id="regSheetUrl" class="form-control border-primary" placeholder="https://docs.google.com/spreadsheets/d/1xxxx.../edit">
           </div>
         </div>
-        <div id="authHeaderBox" class="text-end d-flex flex-column align-items-end gap-1">
-          <button id="btnGoogleLogin" class="btn btn-primary fw-bold shadow-sm" onclick="startGoogleLogin()">
-            <i class="bi bi-google me-1"></i> Login Akun belajar.id
+
+        <div class="mt-3 text-end">
+          <button class="btn btn-primary fw-bold px-4" onclick="submitTeacherRegistration()">
+            <i class="bi bi-check-circle me-1"></i> Simpan Pendaftaran & Masuk Aplikasi
           </button>
         </div>
       </div>
-    </div>
 
-    <!-- PANEL SIGN-UP / REGISTRASI GURU & DATABASE PRIBADI -->
-    <div id="signupPanel" class="card p-4 shadow border-primary d-none">
-      <h5 class="text-primary fw-bold mb-2"><i class="bi bi-person-plus-fill"></i> Pendaftaran Guru & Tautkan Spreadsheet Database</h5>
-      <p class="text-muted small mb-3">
-        Cukup <strong>1 file Spreadsheet</strong> ini untuk menampung seluruh data presensi dan nilai dari semua kelas serta mata pelajaran yang Anda ampu. Salin Template terlebih dahulu ke Google Drive Anda, lalu tempelkan tautannya di bawah.
-      </p>
+      <!-- KONTEN UTAMA 6 TAB (LANGSUNG TERLIHAT TANPA PENUH PENGATURAN) -->
+      <div id="mainAppContainer" class="d-none">
+        <div class="tab-content">
 
-      <div class="alert alert-info small mb-3">
-        <strong>Langkah Cepat (Cukup 1 Kali):</strong>
-        <ol class="mb-0 mt-1">
-          <li>Klik tombol <a href="https://docs.google.com/spreadsheets/d/1L7A2QlJFv5xYRQT0zb1mmTSzrXJ3MBU-Y0Jqjw1V76Q/copy" target="_blank" class="btn btn-sm btn-success fw-bold mx-1">📑 Salin Template Spreadsheet ke Drive Saya</a></li>
-          <li>Pada Spreadsheet baru Anda, klik tombol <strong>Bagikan (Share)</strong> di pojok kanan atas &rarr; ubah Akses Umum menjadi <strong>Siapa saja yang memiliki link &rarr; Editor</strong>.</li>
-          <li>Salin URL Spreadsheet Anda dan tempel pada kolom di bawah.</li>
-        </ol>
-      </div>
-
-      <div class="row g-3">
-        <div class="col-md-4">
-          <label class="form-label fw-bold">Email belajar.id:</label>
-          <input type="text" id="regEmail" class="form-control bg-light" readonly>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-bold">Nama Lengkap & Gelar <span class="text-danger">*</span>:</label>
-          <input type="text" id="regNama" class="form-control" placeholder="Contoh: Jamil, S.Kom.">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-bold">NIP / NUPTK (Opsional):</label>
-          <input type="text" id="regNip" class="form-control" placeholder="-">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-bold">Mata Pelajaran Utama:</label>
-          <input type="text" id="regMapel" class="form-control" placeholder="Contoh: Administrasi Sistem Jaringan">
-        </div>
-        <div class="col-md-8">
-          <label class="form-label fw-bold">Link URL atau ID Spreadsheet Pribadi Anda <span class="text-danger">*</span>:</label>
-          <input type="text" id="regSheetUrl" class="form-control border-primary" placeholder="https://docs.google.com/spreadsheets/d/1xxxx.../edit">
-        </div>
-      </div>
-
-      <div class="mt-3 text-end">
-        <button class="btn btn-primary fw-bold px-4" onclick="submitTeacherRegistration()">
-          <i class="bi bi-check-circle me-1"></i> Simpan Pendaftaran & Masuk Aplikasi
-        </button>
-      </div>
-    </div>
-
-    <!-- KONTEN UTAMA APLIKASI -->
-    <div id="mainAppContainer" class="d-none">
-
-      <!-- BAR INFO GURU & SWITCHER MULTI-MATA PELAJARAN / MULTI-KELAS -->
-      <div class="card p-3 shadow-sm border-success mb-3">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <div>
-            <strong id="lblTeacherInfo" class="text-success">Guru: -</strong>
-            <div class="small mt-1">
-              <span class="badge bg-primary me-1" id="lblActiveMapelBadge">Ruang Kerja Aktif: Utama</span>
-              <span>Database Terpusat: <a id="linkTeacherSheet" href="#" target="_blank" class="fw-bold text-decoration-underline">Buka Spreadsheet Saya</a></span>
-            </div>
-          </div>
-          <div class="d-flex flex-wrap gap-2">
-            <button class="btn btn-sm btn-primary fw-bold" onclick="openModalTambahMapel()">
-              <i class="bi bi-journal-plus me-1"></i> Kelola / Tambah Mapel & Kelas
-            </button>
-            <button class="btn btn-sm btn-outline-success fw-bold" onclick="showEditProfile()">
-              <i class="bi bi-pencil-square"></i> Ganti Link Spreadsheet
-            </button>
-          </div>
-        </div>
-
-        <div id="mapelQuickSwitcherBar" class="mt-3 pt-2 border-top d-flex align-items-center flex-wrap gap-2">
-          <span class="small fw-bold text-muted"><i class="bi bi-collection-fill text-primary me-1"></i> Ruang Kerja Mapel/Kelas:</span>
-          <div id="mapelPillsContainer" class="d-flex flex-wrap gap-2"></div>
-        </div>
-      </div>
-
-      <!-- KONFIGURASI GEMINI API KEY -->
-      <div class="card p-3 shadow-sm mb-3" id="geminiCard" style="border: 2px solid #0d6efd;">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <h6 class="card-title text-dark fw-bold mb-0">🔑 Konfigurasi Gemini API Key Pribadi</h6>
-          <span id="geminiStatusBadge" class="badge bg-secondary px-3 py-2">⚠️ Belum Diatur</span>
-        </div>
-        <div class="input-group input-group-sm">
-          <span class="input-group-text">API Key:</span>
-          <input type="password" id="geminiApiKey" class="form-control" placeholder="Masukkan Gemini API Key Anda (AIzaSy...)">
-          <button class="btn btn-primary" type="button" onclick="saveGeminiKeyLocal()">Simpan API Key</button>
-        </div>
-      </div>
-
-      <!-- PILIH KELAS & TOPIK -->
-      <div class="card p-3 shadow-sm border-primary mb-4">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-          <h5 class="card-title mb-0">Pilih Kelas & Topik Mata Pelajaran</h5>
-          <span id="courseSheetSyncInfo" class="badge bg-info text-dark">Data tersimpan ke Database Nilai berdasarkan Kelas & Mapel</span>
-        </div>
-        <div class="row g-3">
-          <div class="col-md-6">
-            <label class="form-label fw-bold">Kelas Classroom:</label>
-            <select id="courseSelect" class="form-select" onchange="onCourseChanged()"></select>
-          </div>
-          <div class="col-md-6">
-            <label class="form-label fw-bold">Topik / Nama Mata Pelajaran:</label>
-            <select id="globalTopicSelect" class="form-select" onchange="onTopicChanged()">
-              <option value="">-- Semua Topik / Tanpa Topik --</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <!-- TABS NAVIGASI (6 TAB TERMASUK JURNAL PRESENSI & NILAI) -->
-      <ul class="nav nav-tabs nav-fill flex-wrap w-100 mb-3" role="tablist">
-        <li class="nav-item"><button class="nav-link active fw-bold" id="presensi-tab" data-bs-toggle="tab" data-bs-target="#presensi-pane" type="button">📅 Presensi</button></li>
-        <li class="nav-item"><button class="nav-link fw-bold" id="koreksi-tab" data-bs-toggle="tab" data-bs-target="#koreksi-pane" type="button">🤖 Koreksi AI</button></li>
-        <li class="nav-item"><button class="nav-link fw-bold" id="input-tugas-tab" data-bs-toggle="tab" data-bs-target="#input-tugas-pane" type="button">📝 Posting Materi/Tugas</button></li>
-        <li class="nav-item"><button class="nav-link fw-bold" id="generate-kuis-tab" data-bs-toggle="tab" data-bs-target="#generate-kuis-pane" type="button">🧩 Generator Kuis AI</button></li>
-        <li class="nav-item"><button class="nav-link fw-bold" id="forum-tab" data-bs-toggle="tab" data-bs-target="#forum-pane" type="button">📢 Posting Forum</button></li>
-        <li class="nav-item"><button class="nav-link fw-bold text-dark" id="jurnal-tab" data-bs-toggle="tab" data-bs-target="#jurnal-pane" type="button" onclick="loadDataJurnal()">📒 Jurnal Presensi & Nilai</button></li>
-      </ul>
-
-      <div class="tab-content">
-        <!-- TAB 1: PRESENSI -->
-        <div class="tab-pane fade show active" id="presensi-pane">
-          <div class="card p-4 shadow-sm border-success">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-              <h5 class="text-success mb-0">📌 Terbitkan Presensi Baru</h5>
-              <span id="badgePresensiMapelInfo" class="badge bg-success bg-opacity-75">Mapel: -</span>
-            </div>
-            <div class="row g-3 mb-3">
-              <div class="col-md-6">
-                <label class="form-label fw-bold">Tanggal Presensi:</label>
-                <input type="date" id="presensiTanggal" class="form-control">
-              </div>
-              <div class="col-md-6">
-                <label class="form-label fw-bold">Jam Tutup Presensi (WIB):</label>
-                <input type="time" id="presensiJam" class="form-control" value="10:00">
-              </div>
-            </div>
-            <button type="button" onclick="submitPresensi()" class="btn btn-success fw-bold">📌 Terbitkan Presensi Baru</button>
-          </div>
-
-          <div class="card p-4 shadow-sm border-warning">
-            <h5 class="text-danger mb-2">📦 Tutup Presensi & Rekap ke Database Nilai</h5>
-            <div class="mb-3">
-              <label class="form-label fw-bold">Tugas Presensi (Terfilter per Mapel/Topik):</label>
-              <select id="presensiWorkSelect" class="form-select border-warning fw-bold"></select>
-            </div>
-            <div class="mb-3">
-              <label class="form-label fw-bold text-primary">Simpan ke Kolom Pertemuan (Pertemuan 1–20):</label>
-              <select id="presensiTargetCol" class="form-select border-primary fw-bold" onchange="saveActiveMapelPreferences()">
-                <option value="C">Pertemuan 1 (Kolom C)</option>
-                <option value="D">Pertemuan 2 (Kolom D)</option>
-                <option value="E">Pertemuan 3 (Kolom E)</option>
-                <option value="F">Pertemuan 4 (Kolom F)</option>
-                <option value="G">Pertemuan 5 (Kolom G)</option>
-                <option value="H">Pertemuan 6 (Kolom H)</option>
-                <option value="I">Pertemuan 7 (Kolom I)</option>
-                <option value="J">Pertemuan 8 (Kolom J)</option>
-                <option value="K">Pertemuan 9 (Kolom K)</option>
-                <option value="L">Pertemuan 10 (Kolom L)</option>
-                <option value="M">Pertemuan 11 (Kolom M)</option>
-                <option value="N">Pertemuan 12 (Kolom N)</option>
-                <option value="O">Pertemuan 13 (Kolom O)</option>
-                <option value="P">Pertemuan 14 (Kolom P)</option>
-                <option value="Q">Pertemuan 15 (Kolom Q)</option>
-                <option value="R">Pertemuan 16 (Kolom R)</option>
-                <option value="S">Pertemuan 17 (Kolom S)</option>
-                <option value="T">Pertemuan 18 (Kolom T)</option>
-                <option value="U">Pertemuan 19 (Kolom U)</option>
-                <option value="V">Pertemuan 20 (Kolom V)</option>
-              </select>
-            </div>
-            <button class="btn btn-warning fw-bold w-100" onclick="tutupPresensi()">🔒 Tutup Presensi & Simpan ke Database Nilai</button>
-          </div>
-
-          <div id="rekapPresensiArea" class="mt-3 d-none">
-            <table class="table table-bordered bg-white">
-              <thead class="table-dark"><tr><th>No</th><th>Nama Siswa</th><th>Status</th><th>Lampiran</th></tr></thead>
-              <tbody id="rekapTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- TAB 2: KOREKSI AI -->
-        <div class="tab-pane fade" id="koreksi-pane">
-          <div class="card p-4 shadow-sm border-info">
-            <h5 class="mb-3">Parameter Penilaian AI</h5>
-            <div class="mb-3">
-              <label class="form-label fw-bold text-primary">Pilih Tugas / Penugasan:</label>
-              <select id="workSelect" class="form-select border-primary fw-bold" onchange="autoFillDescription()"></select>
-            </div>
-            <div class="mb-3">
-              <label class="form-label fw-bold">Deskripsi / Instruksi Soal:</label>
-              <textarea id="soalText" class="form-control" rows="3"></textarea>
-            </div>
-            <div class="mb-3">
-              <label class="form-label fw-bold">Kunci Jawaban / Rubrik Penilaian AI:</label>
-              <textarea id="kunciText" class="form-control" rows="6" placeholder="Masukkan kunci jawaban atau kriteria rubrik penilaian..."></textarea>
-            </div>
-            <div class="mb-3 p-3 bg-light border rounded">
-              <label class="form-label fw-bold text-primary">📊 Target Kolom Nilai di Database (TP 1–TP 10, MID, PSAS):</label>
-              <select id="globalTargetCol" class="form-select border-primary fw-bold" onchange="saveActiveMapelPreferences()">
-                <option value="W">TP 1 (Kolom W)</option>
-                <option value="X">TP 2 (Kolom X)</option>
-                <option value="Y">TP 3 (Kolom Y)</option>
-                <option value="Z">TP 4 (Kolom Z)</option>
-                <option value="AA">TP 5 (Kolom AA)</option>
-                <option value="AB">TP 6 (Kolom AB)</option>
-                <option value="AC">TP 7 (Kolom AC)</option>
-                <option value="AD">TP 8 (Kolom AD)</option>
-                <option value="AE">TP 9 (Kolom AE)</option>
-                <option value="AF">TP 10 (Kolom AF)</option>
-                <option value="AH">MID SMT (Kolom AH)</option>
-                <option value="AI">PSAS (Kolom AI)</option>
-              </select>
-            </div>
-            <div class="row g-2">
-              <div class="col-md-12">
-                <button id="btnProcess" class="btn btn-primary w-100 fw-bold" onclick="startProcessing()">🚀 Koreksi Semua Kiriman Siswa (Gemini AI)</button>
-              </div>
-              <div class="col-md-6">
-                <button class="btn btn-warning w-100 fw-bold" onclick="prosesImporNilaiClassroom()">📥 Impor Nilai dari Classroom</button>
-              </div>
-              <div class="col-md-6">
-                <button class="btn btn-info w-100 fw-bold" onclick="prosesImporNilaiForm()">📝 Impor Langsung dari Form</button>
-              </div>
-            </div>
-          </div>
-
-          <div id="loading" class="alert alert-info d-none text-center">
-            <div class="spinner-border spinner-border-sm me-2"></div>
-            <span id="progressText">Memproses...</span>
-          </div>
-
-          <div id="batchSaveContainer" class="d-none mb-3">
-            <div class="card p-3 bg-success bg-opacity-10 border-success">
-              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <strong class="text-success">💾 Aksi Massal Hasil Koreksi</strong>
-                <div class="d-flex gap-2">
-                  <button class="btn btn-success fw-bold" onclick="prosesSimpanSemuaToSheet()">💾 Simpan Semua ke Database Nilai</button>
-                  <button class="btn btn-primary fw-bold" onclick="prosesKirimSemuaToClassroom()">📤 Kirim Massal ke Classroom</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div id="results"></div>
-        </div>
-
-        <!-- TAB 3: POSTING MATERI/TUGAS -->
-        <div class="tab-pane fade" id="input-tugas-pane">
-          <div class="card p-4 shadow-sm border-primary">
-            <h5 class="text-primary mb-3">📝 Terbitkan Materi / Tugas Baru</h5>
-            <form onsubmit="submitTugasBaru(event)">
-              <div class="mb-3">
-                <label class="form-label fw-bold">Jenis Postingan:</label>
-                <select id="tugasType" class="form-select fw-bold">
-                  <option value="ASSIGNMENT">📋 Tugas (Assignment)</option>
-                  <option value="QUESTION">❓ Pertanyaan (Question)</option>
-                  <option value="MATERIAL">📚 Materi (Material)</option>
-                </select>
-              </div>
-              <div class="mb-3">
-                <label class="form-label fw-bold">Judul <span class="text-danger">*</span>:</label>
-                <input type="text" id="tugasJudul" class="form-control" required>
-              </div>
-              <div class="mb-3">
-                <label class="form-label fw-bold">Deskripsi / Instruksi:</label>
-                <textarea id="tugasInstruksi" class="form-control" rows="4"></textarea>
-              </div>
-              <div class="mb-3">
-                <label class="form-label fw-bold">Link Lampiran Drive / YouTube (Opsional):</label>
-                <input type="url" id="tugasLinkUrl" class="form-control" placeholder="https://...">
-              </div>
-              <button type="submit" class="btn btn-primary fw-bold">🚀 Terbitkan ke Classroom</button>
-            </form>
-          </div>
-        </div>
-
-        <!-- TAB 4: GENERATOR KUIS AI -->
-        <div class="tab-pane fade" id="generate-kuis-pane">
-          <div class="card p-4 shadow-sm border-success">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-              <h5 class="text-success mb-0">🧩 Generator Kuis AI & Google Form (Soal Campuran)</h5>
-              <span id="badgeTotalSoal" class="badge bg-success fs-6 px-3 py-2">Total: 10 Soal</span>
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label fw-bold">Judul Kuis / Google Form <span class="text-danger">*</span>:</label>
-              <input type="text" id="genJudulKuis" class="form-control" placeholder="Contoh: Penilaian Sumatif Akhir Semester (PSAS)">
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label fw-bold">Materi / Tujuan Pembelajaran (TP/ATP) <span class="text-danger">*</span>:</label>
-              <textarea id="genTpAtp" class="form-control" rows="4" placeholder="Tuliskan ringkasan materi, kisi-kisi, atau Tujuan Pembelajaran (TP/ATP)..."></textarea>
-            </div>
-
-            <div class="mb-3">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <label class="form-label fw-bold mb-0">Komposisi Jumlah Soal per Bentuk <span class="text-muted fw-normal small">(Isi 0 jika tidak digunakan)</span>:</label>
-                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetKomposisiSoal()">Reset ke 0</button>
-              </div>
-
-              <div class="row g-3">
-                <div class="col-md-6 col-lg-3">
-                  <div class="p-3 rounded border border-primary bg-primary bg-opacity-10 soal-type-card h-100">
-                    <label for="jumlahPG" class="form-label fw-bold text-primary mb-1">📝 Pilihan Ganda (A–E)</label>
-                    <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">1 jawaban benar dari 5 opsi</small>
-                    <input type="number" id="jumlahPG" class="form-control border-primary fw-bold text-center" value="5" min="0" max="50" oninput="hitungTotalSoal()">
+          <!-- TAB 1: PRESENSI -->
+          <div class="tab-pane fade show active" id="presensi-pane">
+            <div class="row g-3">
+              <div class="col-lg-6">
+                <div class="card p-4 shadow-sm border-success h-100">
+                  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <h5 class="text-success mb-0 fw-bold">📌 Terbitkan Presensi Baru</h5>
+                    <span id="badgePresensiMapelInfo" class="badge bg-success bg-opacity-75">Mapel: -</span>
                   </div>
-                </div>
-                <div class="col-md-6 col-lg-3">
-                  <div class="p-3 rounded border border-info bg-info bg-opacity-10 soal-type-card h-100">
-                    <label for="jumlahComplex" class="form-label fw-bold text-info-emphasis mb-1">☑️ PG Banyak Pilihan</label>
-                    <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">PG Kompleks (&gt;1 jawaban benar)</small>
-                    <input type="number" id="jumlahComplex" class="form-control border-info fw-bold text-center" value="2" min="0" max="50" oninput="hitungTotalSoal()">
+                  <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                      <label class="form-label fw-bold">Tanggal Presensi:</label>
+                      <input type="date" id="presensiTanggal" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label fw-bold">Jam Tutup Presensi (WIB):</label>
+                      <input type="time" id="presensiJam" class="form-control" value="10:00">
+                    </div>
                   </div>
+                  <button type="button" onclick="submitPresensi()" class="btn btn-success fw-bold w-100 mt-auto">📌 Terbitkan Presensi Baru</button>
                 </div>
-                <div class="col-md-6 col-lg-3">
-                  <div class="p-3 rounded border border-warning bg-warning bg-opacity-10 soal-type-card h-100">
-                    <label for="jumlahTrueFalse" class="form-label fw-bold text-warning-emphasis mb-1">⚖️ PG Benar / Salah</label>
-                    <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">Pernyataan Benar atau Salah</small>
-                    <input type="number" id="jumlahTrueFalse" class="form-control border-warning fw-bold text-center" value="2" min="0" max="50" oninput="hitungTotalSoal()">
+              </div>
+
+              <div class="col-lg-6">
+                <div class="card p-4 shadow-sm border-warning h-100">
+                  <h5 class="text-danger mb-3 fw-bold">📦 Tutup Presensi & Rekap ke Database Nilai</h5>
+                  <div class="mb-3">
+                    <label class="form-label fw-bold">Tugas Presensi (Terfilter per Mapel/Topik):</label>
+                    <select id="presensiWorkSelect" class="form-select border-warning fw-bold"></select>
                   </div>
+                  <div class="mb-3">
+                    <label class="form-label fw-bold text-primary">Simpan ke Kolom Pertemuan (Pertemuan 1–20):</label>
+                    <select id="presensiTargetCol" class="form-select border-primary fw-bold" onchange="saveActiveMapelPreferences()">
+                      <option value="C">Pertemuan 1 (Kolom C)</option>
+                      <option value="D">Pertemuan 2 (Kolom D)</option>
+                      <option value="E">Pertemuan 3 (Kolom E)</option>
+                      <option value="F">Pertemuan 4 (Kolom F)</option>
+                      <option value="G">Pertemuan 5 (Kolom G)</option>
+                      <option value="H">Pertemuan 6 (Kolom H)</option>
+                      <option value="I">Pertemuan 7 (Kolom I)</option>
+                      <option value="J">Pertemuan 8 (Kolom J)</option>
+                      <option value="K">Pertemuan 9 (Kolom K)</option>
+                      <option value="L">Pertemuan 10 (Kolom L)</option>
+                      <option value="M">Pertemuan 11 (Kolom M)</option>
+                      <option value="N">Pertemuan 12 (Kolom N)</option>
+                      <option value="O">Pertemuan 13 (Kolom O)</option>
+                      <option value="P">Pertemuan 14 (Kolom P)</option>
+                      <option value="Q">Pertemuan 15 (Kolom Q)</option>
+                      <option value="R">Pertemuan 16 (Kolom R)</option>
+                      <option value="S">Pertemuan 17 (Kolom S)</option>
+                      <option value="T">Pertemuan 18 (Kolom T)</option>
+                      <option value="U">Pertemuan 19 (Kolom U)</option>
+                      <option value="V">Pertemuan 20 (Kolom V)</option>
+                    </select>
+                  </div>
+                  <button class="btn btn-warning fw-bold w-100 mt-auto" onclick="tutupPresensi()">🔒 Tutup Presensi & Simpan ke Database Nilai</button>
                 </div>
-                <div class="col-md-6 col-lg-3">
-                  <div class="p-3 rounded border border-success bg-success bg-opacity-10 soal-type-card h-100">
-                    <label for="jumlahEssay" class="form-label fw-bold text-success mb-1">✍️ Esai / Uraian</label>
-                    <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">Jawaban terbuka &amp; rubrik kunci</small>
-                    <input type="number" id="jumlahEssay" class="form-control border-success fw-bold text-center" value="1" min="0" max="30" oninput="hitungTotalSoal()">
+              </div>
+            </div>
+
+            <div id="rekapPresensiArea" class="mt-3 d-none">
+              <div class="card p-3">
+                <h6 class="fw-bold mb-2">Hasil Rekap Presensi:</h6>
+                <table class="table table-bordered bg-white mb-0">
+                  <thead class="table-dark"><tr><th>No</th><th>Nama Siswa</th><th>Status</th><th>Lampiran</th></tr></thead>
+                  <tbody id="rekapTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: KOREKSI AI -->
+          <div class="tab-pane fade" id="koreksi-pane">
+            <div class="card p-4 shadow-sm border-info">
+              <h5 class="mb-3 fw-bold text-primary">🤖 Parameter Penilaian AI</h5>
+              <div class="row g-3 mb-3">
+                <div class="col-md-7">
+                  <label class="form-label fw-bold text-primary">Pilih Tugas / Penugasan:</label>
+                  <select id="workSelect" class="form-select border-primary fw-bold" onchange="autoFillDescription()"></select>
+                </div>
+                <div class="col-md-5">
+                  <label class="form-label fw-bold text-primary">📊 Target Kolom Nilai di Database:</label>
+                  <select id="globalTargetCol" class="form-select border-primary fw-bold" onchange="saveActiveMapelPreferences()">
+                    <option value="W">TP 1 (Kolom W)</option>
+                    <option value="X">TP 2 (Kolom X)</option>
+                    <option value="Y">TP 3 (Kolom Y)</option>
+                    <option value="Z">TP 4 (Kolom Z)</option>
+                    <option value="AA">TP 5 (Kolom AA)</option>
+                    <option value="AB">TP 6 (Kolom AB)</option>
+                    <option value="AC">TP 7 (Kolom AC)</option>
+                    <option value="AD">TP 8 (Kolom AD)</option>
+                    <option value="AE">TP 9 (Kolom AE)</option>
+                    <option value="AF">TP 10 (Kolom AF)</option>
+                    <option value="AH">MID SMT (Kolom AH)</option>
+                    <option value="AI">PSAS (Kolom AI)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Deskripsi / Instruksi Soal:</label>
+                <textarea id="soalText" class="form-control" rows="2"></textarea>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Kunci Jawaban / Rubrik Penilaian AI:</label>
+                <textarea id="kunciText" class="form-control" rows="4" placeholder="Masukkan kunci jawaban atau kriteria rubrik penilaian..."></textarea>
+              </div>
+              <div class="row g-2">
+                <div class="col-md-6">
+                  <button id="btnProcess" class="btn btn-primary w-100 fw-bold" onclick="startProcessing()">🚀 Koreksi Semua Kiriman Siswa (Gemini AI)</button>
+                </div>
+                <div class="col-md-3">
+                  <button class="btn btn-warning w-100 fw-bold" onclick="prosesImporNilaiClassroom()">📥 Impor Classroom</button>
+                </div>
+                <div class="col-md-3">
+                  <button class="btn btn-info w-100 fw-bold" onclick="prosesImporNilaiForm()">📝 Impor Google Form</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="loading" class="alert alert-info d-none text-center">
+              <div class="spinner-border spinner-border-sm me-2"></div>
+              <span id="progressText">Memproses...</span>
+            </div>
+
+            <div id="batchSaveContainer" class="d-none mb-3">
+              <div class="card p-3 bg-success bg-opacity-10 border-success">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                  <strong class="text-success">💾 Aksi Massal Hasil Koreksi</strong>
+                  <div class="d-flex gap-2">
+                    <button class="btn btn-success fw-bold" onclick="prosesSimpanSemuaToSheet()">💾 Simpan Semua ke Database Nilai</button>
+                    <button class="btn btn-primary fw-bold" onclick="prosesKirimSemuaToClassroom()">📤 Kirim Massal ke Classroom</button>
                   </div>
                 </div>
               </div>
             </div>
 
-            <button id="btnGenerateKuis" class="btn btn-success fw-bold w-100 py-2" onclick="generateSoalViaGemini()">
-              🤖 1. Generate Paket Soal Campuran dengan AI
-            </button>
+            <div id="results"></div>
           </div>
 
-          <div id="previewSoalCard" class="card p-4 shadow-sm border-warning d-none">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-              <h5 class="mb-0">👁️ 2. Preview Paket Soal Sebelum Diekspor</h5>
-              <span id="previewCountBadge" class="badge bg-dark px-3 py-2">0 Soal Siap Ekspor</span>
+          <!-- TAB 3: POSTING MATERI/TUGAS -->
+          <div class="tab-pane fade" id="input-tugas-pane">
+            <div class="card p-4 shadow-sm border-primary">
+              <h5 class="text-primary mb-3 fw-bold">📝 Terbitkan Materi / Tugas Baru</h5>
+              <form onsubmit="submitTugasBaru(event)">
+                <div class="row g-3 mb-3">
+                  <div class="col-md-4">
+                    <label class="form-label fw-bold">Jenis Postingan:</label>
+                    <select id="tugasType" class="form-select fw-bold">
+                      <option value="ASSIGNMENT">📋 Tugas (Assignment)</option>
+                      <option value="QUESTION">❓ Pertanyaan (Question)</option>
+                      <option value="MATERIAL">📚 Materi (Material)</option>
+                    </select>
+                  </div>
+                  <div class="col-md-8">
+                    <label class="form-label fw-bold">Judul <span class="text-danger">*</span>:</label>
+                    <input type="text" id="tugasJudul" class="form-control" required>
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-bold">Deskripsi / Instruksi:</label>
+                  <textarea id="tugasInstruksi" class="form-control" rows="4"></textarea>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-bold">Link Lampiran Drive / YouTube (Opsional):</label>
+                  <input type="url" id="tugasLinkUrl" class="form-control" placeholder="https://...">
+                </div>
+                <button type="submit" class="btn btn-primary fw-bold">🚀 Terbitkan ke Classroom</button>
+              </form>
             </div>
-            <div id="containerSoalList" class="mb-3"></div>
-            <button class="btn btn-primary fw-bold w-100 py-2" onclick="eksporKeGoogleFormAndClassroom()">
-              🚀 3. Buat Google Form &amp; Terbitkan ke Classroom
-            </button>
           </div>
-        </div>
 
-        <!-- TAB 5: FORUM -->
-        <div class="tab-pane fade" id="forum-pane">
-          <div class="card p-4 shadow-sm border-info">
-            <h5 class="mb-3">📢 Terbitkan Pengumuman ke Forum</h5>
-            <form onsubmit="submitForumBaru(event)">
+          <!-- TAB 4: GENERATOR KUIS AI -->
+          <div class="tab-pane fade" id="generate-kuis-pane">
+            <div class="card p-4 shadow-sm border-success">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h5 class="text-success mb-0 fw-bold">🧩 Generator Kuis AI & Google Form (Soal Campuran)</h5>
+                <span id="badgeTotalSoal" class="badge bg-success fs-6 px-3 py-2">Total: 10 Soal</span>
+              </div>
+
               <div class="mb-3">
-                <label class="form-label fw-bold">Isi Pengumuman <span class="text-danger">*</span>:</label>
-                <textarea id="forumText" class="form-control" rows="4" required></textarea>
+                <label class="form-label fw-bold">Judul Kuis / Google Form <span class="text-danger">*</span>:</label>
+                <input type="text" id="genJudulKuis" class="form-control" placeholder="Contoh: Penilaian Sumatif Akhir Semester (PSAS)">
               </div>
+
               <div class="mb-3">
-                <label class="form-label fw-bold">Tautan Lampiran (Opsional):</label>
-                <input type="url" id="forumLinkUrl" class="form-control" placeholder="https://...">
+                <label class="form-label fw-bold">Materi / Tujuan Pembelajaran (TP/ATP) <span class="text-danger">*</span>:</label>
+                <textarea id="genTpAtp" class="form-control" rows="3" placeholder="Tuliskan ringkasan materi, kisi-kisi, atau Tujuan Pembelajaran (TP/ATP)..."></textarea>
               </div>
-              <button type="submit" class="btn btn-info text-white fw-bold">📢 Posting ke Forum</button>
-            </form>
-          </div>
-        </div>
 
-        <!-- TAB 6: JURNAL PRESENSI & NILAI (EDIT LANGSUNG + PRINT LAPORAN) -->
-        <div class="tab-pane fade" id="jurnal-pane">
-          <div class="card p-4 shadow-sm border-warning">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-              <div>
-                <h5 class="mb-0 fw-bold"><i class="bi bi-journal-check text-warning me-1"></i> Jurnal Presensi & Penilaian (Edit Langsung & Print Out)</h5>
-                <small class="text-muted">Klik langsung pada sel <strong>Presensi (H/S/I/A)</strong> atau <strong>Nilai (TP 1–10, MID, PSAS)</strong> untuk mengedit, lalu simpan atau cetak laporan.</small>
-              </div>
-              <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="loadDataJurnal()">
-                  <i class="bi bi-arrow-clockwise me-1"></i> Muat Data
-                </button>
-                <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="tarikSiswaClassroomKeJurnal()" title="Tarik daftar siswa dari Kelas Classroom aktif jika jurnal masih kosong">
-                  <i class="bi bi-people-fill me-1"></i> Tarik Siswa Classroom
-                </button>
-                <button type="button" class="btn btn-success btn-sm fw-bold" onclick="simpanPerubahanJurnal()">
-                  <i class="bi bi-save-fill me-1"></i> Simpan Perubahan ke Spreadsheet
-                </button>
-                <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="printLaporanJurnal()">
-                  <i class="bi bi-printer-fill me-1"></i> Print Laporan Presensi dan Penilaian
-                </button>
-              </div>
-            </div>
+              <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <label class="form-label fw-bold mb-0">Komposisi Jumlah Soal per Bentuk <span class="text-muted fw-normal small">(Isi 0 jika tidak digunakan)</span>:</label>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetKomposisiSoal()">Reset ke 0</button>
+                </div>
 
-            <!-- FILTER KELAS, MATA PELAJARAN, KKTP & SEMESTER -->
-            <div class="row g-3 mb-3 p-3 bg-light rounded border">
-              <div class="col-md-4">
-                <label class="form-label fw-bold small">Filter Kelas:</label>
-                <select id="jurnalFilterKelas" class="form-select form-select-sm fw-bold" onchange="onFilterJurnalChanged()">
-                  <option value="">-- Pilih Kelas --</option>
-                </select>
+                <div class="row g-3">
+                  <div class="col-md-6 col-lg-3">
+                    <div class="p-3 rounded border border-primary bg-primary bg-opacity-10 soal-type-card h-100">
+                      <label for="jumlahPG" class="form-label fw-bold text-primary mb-1">📝 Pilihan Ganda (A–E)</label>
+                      <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">1 jawaban benar dari 5 opsi</small>
+                      <input type="number" id="jumlahPG" class="form-control border-primary fw-bold text-center" value="5" min="0" max="50" oninput="hitungTotalSoal()">
+                    </div>
+                  </div>
+                  <div class="col-md-6 col-lg-3">
+                    <div class="p-3 rounded border border-info bg-info bg-opacity-10 soal-type-card h-100">
+                      <label for="jumlahComplex" class="form-label fw-bold text-info-emphasis mb-1">☑️ PG Banyak Pilihan</label>
+                      <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">PG Kompleks (&gt;1 jawaban benar)</small>
+                      <input type="number" id="jumlahComplex" class="form-control border-info fw-bold text-center" value="2" min="0" max="50" oninput="hitungTotalSoal()">
+                    </div>
+                  </div>
+                  <div class="col-md-6 col-lg-3">
+                    <div class="p-3 rounded border border-warning bg-warning bg-opacity-10 soal-type-card h-100">
+                      <label for="jumlahTrueFalse" class="form-label fw-bold text-warning-emphasis mb-1">⚖️ PG Benar / Salah</label>
+                      <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">Pernyataan Benar atau Salah</small>
+                      <input type="number" id="jumlahTrueFalse" class="form-control border-warning fw-bold text-center" value="2" min="0" max="50" oninput="hitungTotalSoal()">
+                    </div>
+                  </div>
+                  <div class="col-md-6 col-lg-3">
+                    <div class="p-3 rounded border border-success bg-success bg-opacity-10 soal-type-card h-100">
+                      <label for="jumlahEssay" class="form-label fw-bold text-success mb-1">✍️ Esai / Uraian</label>
+                      <small class="d-block text-muted mb-2" style="font-size: 0.78rem;">Jawaban terbuka &amp; rubrik kunci</small>
+                      <input type="number" id="jumlahEssay" class="form-control border-success fw-bold text-center" value="1" min="0" max="30" oninput="hitungTotalSoal()">
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div class="col-md-4">
-                <label class="form-label fw-bold small">Filter Mata Pelajaran:</label>
-                <select id="jurnalFilterMapel" class="form-select form-select-sm fw-bold" onchange="onFilterJurnalChanged()">
-                  <option value="">-- Pilih Mata Pelajaran --</option>
-                </select>
-              </div>
-              <div class="col-md-2">
-                <label class="form-label fw-bold small">KKTP:</label>
-                <input type="number" id="jurnalKktp" class="form-control form-control-sm fw-bold" value="80" oninput="renderTabelJurnal()">
-              </div>
-              <div class="col-md-2">
-                <label class="form-label fw-bold small">Tahun Pelajaran:</label>
-                <input type="text" id="jurnalSemester" class="form-control form-control-sm" value="2026/2027" oninput="updateHeaderKopJurnal()">
-              </div>
-            </div>
 
-            <!-- BAR AKSI CEPAT EDIT -->
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-              <div class="small text-muted">
-                <span class="badge bg-warning text-dark me-1">Mode Edit Aktif</span>
-                Ketik <strong>H / S / I / A</strong> di kolom Daftar Hadir &amp; angka <strong>0–100</strong> di kolom Nilai. Rata-rata &amp; NA otomatis terhitung.
-              </div>
-              <button type="button" class="btn btn-sm btn-outline-success fw-bold" onclick="tambahBarisSiswaJurnal()">
-                <i class="bi bi-person-plus-fill me-1"></i> + Tambah Baris Siswa
+              <button id="btnGenerateKuis" class="btn btn-success fw-bold w-100 py-2" onclick="generateSoalViaGemini()">
+                🤖 1. Generate Paket Soal Campuran dengan AI
               </button>
             </div>
 
-            <!-- AREA TAMPILAN & PRINT OUT LAPORAN PRESENSI DAN PENILAIAN -->
-            <div id="printableJurnalArea" class="bg-white p-3 border rounded">
-              <div class="text-center mb-2">
-                <h6 class="mb-0 fw-bold text-uppercase">DAFTAR HADIR DAN DAFTAR NILAI</h6>
-                <h6 class="mb-0 fw-bold text-uppercase">SMK NEGERI 1 PURWOASRI</h6>
-                <small class="fw-bold">TAHUN PELAJARAN <span id="lblJurnalSemester">2026/2027</span></small>
+            <div id="previewSoalCard" class="card p-4 shadow-sm border-warning d-none">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h5 class="mb-0">👁️ 2. Preview Paket Soal Sebelum Diekspor</h5>
+                <span id="previewCountBadge" class="badge bg-dark px-3 py-2">0 Soal Siap Ekspor</span>
               </div>
-              <div class="d-flex justify-content-between flex-wrap small fw-bold mb-2 px-1">
-                <span>KELAS : <span id="lblJurnalKelas">-</span></span>
-                <span>MATA PELAJARAN : <span id="lblJurnalMapel">-</span></span>
-                <span>KKTP : <span id="lblJurnalKktp">80</span></span>
-                <span>GURU : <span id="lblJurnalGuru">-</span></span>
+              <div id="containerSoalList" class="mb-3"></div>
+              <button class="btn btn-primary fw-bold w-100 py-2" onclick="eksporKeGoogleFormAndClassroom()">
+                🚀 3. Buat Google Form &amp; Terbitkan ke Classroom
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 5: FORUM -->
+          <div class="tab-pane fade" id="forum-pane">
+            <div class="card p-4 shadow-sm border-info">
+              <h5 class="mb-3 fw-bold text-info-emphasis">📢 Terbitkan Pengumuman ke Forum</h5>
+              <form onsubmit="submitForumBaru(event)">
+                <div class="mb-3">
+                  <label class="form-label fw-bold">Isi Pengumuman <span class="text-danger">*</span>:</label>
+                  <textarea id="forumText" class="form-control" rows="4" required></textarea>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-bold">Tautan Lampiran (Opsional):</label>
+                  <input type="url" id="forumLinkUrl" class="form-control" placeholder="https://...">
+                </div>
+                <button type="submit" class="btn btn-info text-white fw-bold">📢 Posting ke Forum</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- TAB 6: JURNAL PRESENSI & NILAI (EDIT LANGSUNG + PRINT LAPORAN) -->
+          <div class="tab-pane fade" id="jurnal-pane">
+            <div class="card p-4 shadow-sm border-warning">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <div>
+                  <h5 class="mb-0 fw-bold"><i class="bi bi-journal-check text-warning me-1"></i> Jurnal Presensi & Penilaian (Edit Langsung & Print Out)</h5>
+                  <small class="text-muted">Klik langsung pada sel <strong>Presensi (H/S/I/A)</strong> atau <strong>Nilai (TP 1–10, MID, PSAS)</strong> untuk mengedit, lalu simpan atau cetak laporan.</small>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="loadDataJurnal()">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Muat Data
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="tarikSiswaClassroomKeJurnal()" title="Tarik daftar siswa dari Kelas Classroom aktif jika jurnal masih kosong">
+                    <i class="bi bi-people-fill me-1"></i> Tarik Siswa Classroom
+                  </button>
+                  <button type="button" class="btn btn-success btn-sm fw-bold" onclick="simpanPerubahanJurnal()">
+                    <i class="bi bi-save-fill me-1"></i> Simpan Perubahan ke Spreadsheet
+                  </button>
+                  <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="printLaporanJurnal()">
+                    <i class="bi bi-printer-fill me-1"></i> Print Laporan Presensi dan Penilaian
+                  </button>
+                </div>
               </div>
 
-              <div class="table-responsive">
-                <table class="table table-bordered table-sm text-center align-middle mb-0" style="font-size: 0.72rem; border-color: #000;">
-                  <thead style="background-color: #b4c6e7;">
-                    <tr>
-                      <th rowspan="2" style="width: 28px; border-color: #000;">NO</th>
-                      <th rowspan="2" style="min-width: 175px; border-color: #000;">NAMA SISWA</th>
-                      <th colspan="20" style="border-color: #000;">DAFTAR HADIR</th>
-                      <th colspan="14" style="border-color: #000;">N I L A I</th>
-                      <th rowspan="2" class="no-print-col" style="width: 32px; border-color: #000;">Aksi</th>
-                    </tr>
-                    <tr>
-                      <th style="border-color: #000;">1</th><th style="border-color: #000;">2</th><th style="border-color: #000;">3</th><th style="border-color: #000;">4</th><th style="border-color: #000;">5</th>
-                      <th style="border-color: #000;">6</th><th style="border-color: #000;">7</th><th style="border-color: #000;">8</th><th style="border-color: #000;">9</th><th style="border-color: #000;">10</th>
-                      <th style="border-color: #000;">11</th><th style="border-color: #000;">12</th><th style="border-color: #000;">13</th><th style="border-color: #000;">14</th><th style="border-color: #000;">15</th>
-                      <th style="border-color: #000;">16</th><th style="border-color: #000;">17</th><th style="border-color: #000;">18</th><th style="border-color: #000;">19</th><th style="border-color: #000;">20</th>
-                      <th style="border-color: #000;">TP 1</th><th style="border-color: #000;">TP 2</th><th style="border-color: #000;">TP 3</th><th style="border-color: #000;">TP 4</th><th style="border-color: #000;">TP 5</th>
-                      <th style="border-color: #000;">TP 6</th><th style="border-color: #000;">TP 7</th><th style="border-color: #000;">TP 8</th><th style="border-color: #000;">TP 9</th><th style="border-color: #000;">TP 10</th>
-                      <th style="border-color: #000;">RATA-RATA TP</th><th style="border-color: #000;">MID SMT</th><th style="border-color: #000;">PSAS</th><th style="border-color: #000;">N A</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tbodyJurnalNilai">
-                    <tr><td colspan="37" class="text-muted py-3">Klik tombol <strong>Muat Data</strong> untuk menampilkan Jurnal Presensi &amp; Penilaian.</td></tr>
-                  </tbody>
-                </table>
+              <!-- FILTER KELAS, MATA PELAJARAN, KKTP & SEMESTER -->
+              <div class="row g-3 mb-3 p-3 bg-light rounded border">
+                <div class="col-md-4">
+                  <label class="form-label fw-bold small">Filter Kelas:</label>
+                  <select id="jurnalFilterKelas" class="form-select form-select-sm fw-bold" onchange="onFilterJurnalChanged()">
+                    <option value="">-- Pilih Kelas --</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label fw-bold small">Filter Mata Pelajaran:</label>
+                  <select id="jurnalFilterMapel" class="form-select form-select-sm fw-bold" onchange="onFilterJurnalChanged()">
+                    <option value="">-- Pilih Mata Pelajaran --</option>
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label fw-bold small">KKTP:</label>
+                  <input type="number" id="jurnalKktp" class="form-control form-control-sm fw-bold" value="80" oninput="renderTabelJurnal()">
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label fw-bold small">Tahun Pelajaran:</label>
+                  <input type="text" id="jurnalSemester" class="form-control form-control-sm" value="2026/2027" oninput="updateHeaderKopJurnal()">
+                </div>
               </div>
+
+              <!-- BAR AKSI CEPAT EDIT -->
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <div class="small text-muted">
+                  <span class="badge bg-warning text-dark me-1">Mode Edit Aktif</span>
+                  Ketik <strong>H / S / I / A</strong> di kolom Daftar Hadir &amp; angka <strong>0–100</strong> di kolom Nilai. Rata-rata &amp; NA otomatis terhitung.
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-success fw-bold" onclick="tambahBarisSiswaJurnal()">
+                  <i class="bi bi-person-plus-fill me-1"></i> + Tambah Baris Siswa
+                </button>
+              </div>
+
+              <!-- AREA TAMPILAN & PRINT OUT LAPORAN PRESENSI DAN PENILAIAN -->
+              <div id="printableJurnalArea" class="bg-white p-3 border rounded">
+                <div class="text-center mb-2">
+                  <h6 class="mb-0 fw-bold text-uppercase">DAFTAR HADIR DAN DAFTAR NILAI</h6>
+                  <h6 class="mb-0 fw-bold text-uppercase">SMK NEGERI 1 PURWOASRI</h6>
+                  <small class="fw-bold">TAHUN PELAJARAN <span id="lblJurnalSemester">2026/2027</span></small>
+                </div>
+                <div class="d-flex justify-content-between flex-wrap small fw-bold mb-2 px-1">
+                  <span>KELAS : <span id="lblJurnalKelas">-</span></span>
+                  <span>MATA PELAJARAN : <span id="lblJurnalMapel">-</span></span>
+                  <span>KKTP : <span id="lblJurnalKktp">80</span></span>
+                  <span>GURU : <span id="lblJurnalGuru">-</span></span>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table table-bordered table-sm text-center align-middle mb-0" style="font-size: 0.72rem; border-color: #000;">
+                    <thead style="background-color: #b4c6e7;">
+                      <tr>
+                        <th rowspan="2" style="width: 28px; border-color: #000;">NO</th>
+                        <th rowspan="2" style="min-width: 175px; border-color: #000;">NAMA SISWA</th>
+                        <th colspan="20" style="border-color: #000;">DAFTAR HADIR</th>
+                        <th colspan="14" style="border-color: #000;">N I L A I</th>
+                        <th rowspan="2" class="no-print-col" style="width: 32px; border-color: #000;">Aksi</th>
+                      </tr>
+                      <tr>
+                        <th style="border-color: #000;">1</th><th style="border-color: #000;">2</th><th style="border-color: #000;">3</th><th style="border-color: #000;">4</th><th style="border-color: #000;">5</th>
+                        <th style="border-color: #000;">6</th><th style="border-color: #000;">7</th><th style="border-color: #000;">8</th><th style="border-color: #000;">9</th><th style="border-color: #000;">10</th>
+                        <th style="border-color: #000;">11</th><th style="border-color: #000;">12</th><th style="border-color: #000;">13</th><th style="border-color: #000;">14</th><th style="border-color: #000;">15</th>
+                        <th style="border-color: #000;">16</th><th style="border-color: #000;">17</th><th style="border-color: #000;">18</th><th style="border-color: #000;">19</th><th style="border-color: #000;">20</th>
+                        <th style="border-color: #000;">TP 1</th><th style="border-color: #000;">TP 2</th><th style="border-color: #000;">TP 3</th><th style="border-color: #000;">TP 4</th><th style="border-color: #000;">TP 5</th>
+                        <th style="border-color: #000;">TP 6</th><th style="border-color: #000;">TP 7</th><th style="border-color: #000;">TP 8</th><th style="border-color: #000;">TP 9</th><th style="border-color: #000;">TP 10</th>
+                        <th style="border-color: #000;">RATA-RATA TP</th><th style="border-color: #000;">MID SMT</th><th style="border-color: #000;">PSAS</th><th style="border-color: #000;">N A</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbodyJurnalNilai">
+                      <tr><td colspan="37" class="text-muted py-3">Klik tombol <strong>Muat Data</strong> untuk menampilkan Jurnal Presensi &amp; Penilaian.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       MODAL PENGATURAN (GEMINI API KEY & LINK SPREADSHEET PRIBADI)
+       ===================================================================== -->
+  <div class="modal fade" id="modalPengaturanSistem" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title fw-bold"><i class="bi bi-gear-fill text-warning me-2"></i>Pengaturan API Key &amp; Database</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <!-- Bagian 1: Gemini API Key -->
+          <div class="mb-4 pb-3 border-bottom">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <label class="form-label fw-bold mb-0">🔑 Gemini API Key Pribadi</label>
+              <span id="geminiStatusBadge" class="badge bg-secondary">⚠️ Belum Diatur</span>
+            </div>
+            <div class="input-group input-group-sm">
+              <input type="password" id="geminiApiKey" class="form-control" placeholder="Masukkan Gemini API Key Anda (AIzaSy...)">
+              <button class="btn btn-primary fw-bold" type="button" onclick="saveGeminiKeyLocal()">Simpan Key</button>
+            </div>
+            <small class="text-muted d-block mt-1">Disimpan lokal di browser Anda untuk koreksi AI &amp; generator soal.</small>
+          </div>
+
+          <!-- Bagian 2: Tautan Spreadsheet Guru -->
+          <div>
+            <label class="form-label fw-bold">📊 Link / ID Spreadsheet Database Guru</label>
+            <p class="small text-muted mb-2">Jika Anda ingin mengganti file Spreadsheet tujuan penyimpanan, klik tombol di bawah untuk membuka formulir pembaruan profil.</p>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-success btn-sm fw-bold" data-bs-dismiss="modal" onclick="showEditProfile()">
+                <i class="bi bi-pencil-square me-1"></i> Ubah Link Spreadsheet / Profil
+              </button>
+              <button type="button" class="btn btn-outline-primary btn-sm fw-bold" data-bs-dismiss="modal" onclick="openModalTambahMapel()">
+                <i class="bi bi-journal-plus me-1"></i> Kelola Ruang Kerja Mapel
+              </button>
             </div>
           </div>
         </div>
@@ -705,7 +1061,9 @@
     </div>
   </div>
 
-  <!-- MODAL KELOLA / TAMBAH MATA PELAJARAN & KELAS -->
+  <!-- =====================================================================
+       MODAL KELOLA / TAMBAH MATA PELAJARAN & KELAS
+       ===================================================================== -->
   <div class="modal fade" id="modalKelolaMapel" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
       <div class="modal-content">
@@ -796,6 +1154,7 @@
     let currentIndex = 0;
     let generatedQuestionsData = [];
     let modalKelolaMapelInstance = null;
+    let modalPengaturanInstance = null;
 
     // State Jurnal Presensi & Nilai
     let rawJurnalAllData = [];
@@ -806,11 +1165,22 @@
       hitungTotalSoal();
       initDynamicWeatherAnimation();
 
+      // Pulihkan status Sidebar Collapse jika sebelumnya di-minimize
+      if (localStorage.getItem("SMEKSAPUR_SIDEBAR_COLLAPSED") === "1") {
+        document.body.classList.add("sidebar-collapsed");
+        updateSidebarToggleIcon();
+      }
+
       const savedKey = localStorage.getItem("GEMINI_API_KEY_GURU") || "";
       if (savedKey) {
         document.getElementById('geminiApiKey').value = savedKey;
-        document.getElementById('geminiStatusBadge').className = "badge bg-success px-3 py-2";
+        document.getElementById('geminiStatusBadge').className = "badge bg-success";
         document.getElementById('geminiStatusBadge').innerText = "🟢 API Key Tersimpan";
+        const dot = document.getElementById('sidebarGeminiDot');
+        if (dot) {
+          dot.className = "badge bg-success ms-1";
+          dot.innerText = "✓";
+        }
       }
 
       if (window.google && google.accounts) {
@@ -821,6 +1191,39 @@
         });
       }
     };
+
+    // =========================================================================
+    // KONTROL SIDEBAR NAVIGASI SAMPING (COLLAPSIBLE / AUTO-HIDE)
+    // =========================================================================
+    function toggleSidebarCollapse() {
+      const isCollapsed = document.body.classList.toggle("sidebar-collapsed");
+      localStorage.setItem("SMEKSAPUR_SIDEBAR_COLLAPSED", isCollapsed ? "1" : "0");
+      updateSidebarToggleIcon();
+    }
+
+    function updateSidebarToggleIcon() {
+      const icon = document.getElementById("sidebarToggleIcon");
+      if (!icon) return;
+      const isCollapsed = document.body.classList.contains("sidebar-collapsed");
+      icon.className = isCollapsed ? "bi bi-layout-sidebar" : "bi bi-layout-sidebar-inset";
+    }
+
+    function toggleMobileSidebar() {
+      document.body.classList.toggle("sidebar-mobile-open");
+    }
+
+    function onSidebarMenuClick(btnEl) {
+      document.querySelectorAll('#sidebarMainNav .sidebar-nav-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      document.body.classList.remove("sidebar-mobile-open");
+    }
+
+    function openModalPengaturan() {
+      if (!modalPengaturanInstance) {
+        modalPengaturanInstance = new bootstrap.Modal(document.getElementById('modalPengaturanSistem'));
+      }
+      modalPengaturanInstance.show();
+    }
 
     // =========================================================================
     // PENGELOLA MULTI-MATA PELAJARAN & MULTI-KELAS (1 DATABASE TERPUSAT)
@@ -901,12 +1304,11 @@
 
       container.innerHTML = teacherMapelWorkspace.mapels.map(m => {
         const isActive = m.id === teacherMapelWorkspace.activeMapelId;
-        const btnClass = isActive ? "btn-primary fw-bold shadow-sm" : "btn-outline-primary bg-white";
-        const icon = isActive ? "bi-check-circle-fill" : "bi-journal-text";
+        const btnClass = isActive ? "btn-primary fw-bold" : "btn-outline-light text-light";
         const label = m.kelasName ? `${m.namaMapel} (${m.kelasName})` : m.namaMapel;
         return `
-          <button type="button" class="btn btn-sm ${btnClass} mapel-pill" onclick="switchActiveMapel('${m.id}')">
-            <i class="bi ${icon} me-1"></i>${label}
+          <button type="button" class="btn btn-sm ${btnClass} mapel-pill py-0 px-2" style="font-size:0.72rem;" onclick="switchActiveMapel('${m.id}')">
+            ${isActive ? '● ' : ''}${label}
           </button>`;
       }).join("");
 
@@ -942,7 +1344,7 @@
       currentTeacher.teacherSheetUrl = found.sheetUrl || currentTeacher.defaultSheetUrl;
 
       const badgeLabel = found.kelasName ? `${found.namaMapel} - ${found.kelasName}` : found.namaMapel;
-      document.getElementById('lblActiveMapelBadge').innerText = `Ruang Kerja Aktif: ${badgeLabel}`;
+      document.getElementById('lblActiveMapelBadge').innerText = `Ruang Kerja: ${badgeLabel}`;
       document.getElementById('badgePresensiMapelInfo').innerText = `Mapel: ${badgeLabel}`;
       document.getElementById('linkTeacherSheet').href = currentTeacher.teacherSheetUrl;
       document.getElementById('presensiTargetCol').value = found.presensiCol || "C";
@@ -1075,7 +1477,7 @@
 
       const sheetId = currentTeacher.teacherSheetId || "";
       const copyBtnHtml = sheetId
-        ? `<button type="button" class="btn btn-sm btn-outline-light bg-dark bg-opacity-75 text-white border-secondary py-1 px-2 shadow-sm"
+        ? `<button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2"
                    style="font-size: 0.78rem;" onclick="copyTeacherSheetId()" title="Salin ID Spreadsheet Aktif: ${sheetId}">
              <i class="bi bi-clipboard-check me-1"></i> Copy Sheet ID
            </button>`
@@ -1088,11 +1490,8 @@
         </button>`;
 
       box.innerHTML = `
-        <span class="badge bg-success p-2 shadow-sm"><i class="bi bi-person-check"></i> ${currentTeacher.email}</span>
-        <div class="d-flex flex-wrap justify-content-end gap-1 mt-1">
-          ${classroomBtnHtml}
-          ${copyBtnHtml}
-        </div>
+        ${classroomBtnHtml}
+        ${copyBtnHtml}
       `;
     }
 
@@ -1182,6 +1581,7 @@
       }
 
       currentTeacher.email = email;
+      document.getElementById('lblTeacherEmailSub').innerText = email;
       renderAuthHeaderBox();
 
       const prof = await callGasApi("checkTeacherProfile", { email: email });
@@ -1242,11 +1642,16 @@
 
     async function activateMainWorkspace() {
       document.getElementById('mainAppContainer').classList.remove('d-none');
-      document.getElementById('lblTeacherInfo').innerText = `Guru: ${currentTeacher.namaGuru} (${currentTeacher.email})`;
+      document.getElementById('topbarWorkspaceControls').classList.remove('d-none');
+      document.getElementById('topbarGuestTitle').classList.add('d-none');
+      document.getElementById('sidebarWorkspaceSection').classList.remove('d-none');
+
+      document.getElementById('lblTeacherInfo').innerText = currentTeacher.namaGuru || "Guru SMKN 1 Purwoasri";
+      document.getElementById('lblTeacherEmailSub').innerText = currentTeacher.email;
 
       const resCourses = await callGasApi("getCourses");
       const select = document.getElementById('courseSelect');
-      select.innerHTML = '<option value="">-- Pilih Kelas Classroom Anda --</option>';
+      select.innerHTML = '<option value="">-- Pilih Kelas Classroom --</option>';
       cachedCoursesList = resCourses.success ? resCourses.data : [];
       cachedCoursesList.forEach(c => {
         select.innerHTML += `<option value="${c.id}" data-link="${c.alternateLink || ''}">${c.name} ${c.section ? '(' + c.section + ')' : ''}</option>`;
@@ -1259,8 +1664,13 @@
       const key = document.getElementById('geminiApiKey').value.trim();
       if (!key) return Swal.fire("Peringatan", "Masukkan API Key terlebih dahulu!", "warning");
       localStorage.setItem("GEMINI_API_KEY_GURU", key);
-      document.getElementById('geminiStatusBadge').className = "badge bg-success px-3 py-2";
+      document.getElementById('geminiStatusBadge').className = "badge bg-success";
       document.getElementById('geminiStatusBadge').innerText = "🟢 API Key Tersimpan";
+      const dot = document.getElementById('sidebarGeminiDot');
+      if (dot) {
+        dot.className = "badge bg-success ms-1";
+        dot.innerText = "✓";
+      }
       Swal.fire("Tersimpan", "Gemini API Key disimpan aman di browser Anda.", "success");
     }
 
@@ -1274,7 +1684,7 @@
       ]);
 
       const topSel = document.getElementById('globalTopicSelect');
-      topSel.innerHTML = '<option value="">-- Semua Topik / Tanpa Topik --</option>';
+      topSel.innerHTML = '<option value="">-- Semua Topik --</option>';
       if (resTopics.success) {
         resTopics.data.forEach(t => topSel.innerHTML += `<option value="${t}">${t}</option>`);
       }
@@ -1734,7 +2144,6 @@
         rawJurnalAllData = res.data || [];
         const meta = getActiveContextMeta();
 
-        // Gabungkan opsi Kelas & Mapel dari database dengan yang ada di ruang kerja aktif
         const kelasSet = new Set(res.kelasList || []);
         const mapelSet = new Set(res.mapelList || []);
         if (meta.kelas) kelasSet.add(meta.kelas);
@@ -1767,7 +2176,6 @@
       const fKelas = document.getElementById('jurnalFilterKelas').value;
       const fMapel = document.getElementById('jurnalFilterMapel').value;
 
-      // Salin data terfilter ke buffer edit lokal agar perubahan aman sebelum disimpan
       editableJurnalRows = rawJurnalAllData
         .filter(item => (!fKelas || item.kelas === fKelas) && (!fMapel || item.mapel === fMapel))
         .map(item => {
@@ -2000,7 +2408,6 @@
       const area = document.getElementById('printableJurnalArea');
       const clone = area.cloneNode(true);
 
-      // Hapus kolom Aksi dan ubah semua input menjadi teks statis agar hasil cetak bersih
       clone.querySelectorAll('.no-print-col').forEach(el => el.remove());
       clone.querySelectorAll('input').forEach(inp => {
         const span = document.createElement('span');
