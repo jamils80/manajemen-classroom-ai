@@ -1817,11 +1817,52 @@
         const gradeVal = gMatch ? gMatch[1] : "0";
         const noteVal = fMatch ? fMatch[1] : "";
 
+        // Ambil daftar seluruh lampiran hasil pengumpulan siswa
+        let filesList = Array.isArray(item.files) && item.files.length > 0
+          ? item.files
+          : (item.fileName && item.fileName !== "Tanpa Lampiran" && item.fileName !== "Tanpa File"
+              ? [{
+                  name: item.fileName,
+                  url: item.fileUrl || (item.fileId ? `https://drive.google.com/file/d/${item.fileId}/view` : "")
+                }]
+              : []);
+
+        // Filter cadangan agar salinan LKPD bawaan tidak ditampilkan jika ada file unggahan siswa
+        const nonLkpdFiles = filesList.filter(f => !/lembar kerja peserta didik|\blkpd\b/i.test(f.name));
+        if (nonLkpdFiles.length > 0) {
+          filesList = nonLkpdFiles;
+        }
+
+        // Render tautan klik untuk setiap file (PDF, JPG, Docs, dll.)
+        const attachmentsHtml = filesList.length > 0
+          ? filesList.map((f, idx) => {
+              const extMatch = (f.name || "").match(/\.([a-zA-Z0-9]+)$/);
+              const ext = extMatch ? extMatch[1].toLowerCase() : "";
+              let iconCls = "bi-file-earmark-text";
+              if (ext === "pdf") iconCls = "bi-file-earmark-pdf-fill text-warning";
+              else if (["jpg", "jpeg", "png", "webp", "heic"].includes(ext)) iconCls = "bi-file-earmark-image-fill text-info";
+
+              if (f.url) {
+                return `<a href="${f.url}" target="_blank" rel="noopener noreferrer"
+                           class="btn btn-sm btn-primary text-white text-decoration-none d-inline-flex align-items-center gap-1 py-0 px-2 shadow-sm"
+                           style="font-size: 0.76rem;"
+                           title="Klik untuk membuka file pengumpulan siswa: ${f.name}">
+                          <i class="bi ${iconCls}"></i>
+                          <span>${f.name}</span>
+                          <i class="bi bi-box-arrow-up-right" style="font-size: 0.68rem;"></i>
+                        </a>`;
+              }
+              return `<span class="badge bg-secondary py-1 px-2">${f.name}</span>`;
+            }).join(" ")
+          : `<span class="badge bg-secondary py-1 px-2">${item.fileName || "Tanpa Lampiran"}</span>`;
+
         document.getElementById('results').innerHTML += `
           <div class="card shadow-sm mb-3 student-card" data-submission-id="${item.submissionId}">
-            <div class="card-header bg-dark text-white d-flex justify-content-between">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
               <strong class="student-name-text">${item.studentName}</strong>
-              <span class="badge bg-primary">${item.fileName}</span>
+              <div class="d-flex flex-wrap justify-content-end align-items-center gap-1">
+                ${attachmentsHtml}
+              </div>
             </div>
             <div class="card-body">
               <pre>${item.analysis}</pre>
