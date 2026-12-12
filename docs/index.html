@@ -440,6 +440,74 @@
         margin-left: 0 !important;
       }
     }
+
+ @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+      html, body {
+        background: #ffffff !important;
+        background-image: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      body * {
+        visibility: hidden !important;
+      }
+      #printableJurnalArea,
+      #printableJurnalArea * {
+        visibility: visible !important;
+      }
+      #printableJurnalArea {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      #printableJurnalArea .table-responsive {
+        overflow: visible !important;
+      }
+      #printableJurnalArea table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 7.5pt !important;
+        color: #000000 !important;
+      }
+      #printableJurnalArea thead {
+        background-color: #b4c6e7 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      #printableJurnalArea th,
+      #printableJurnalArea td {
+        border: 1px solid #000000 !important;
+        padding: 2px 3px !important;
+      }
+      #printableJurnalArea .jurnal-cell-input,
+      #printableJurnalArea .jurnal-name-input {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: #000000 !important;
+        font-size: 7.5pt !important;
+        padding: 0 !important;
+        min-width: auto !important;
+      }
+      .no-print-col,
+      #weatherSwitcher,
+      #morningMistOverlay,
+      #weatherCanvas {
+        display: none !important;
+        visibility: hidden !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -2472,34 +2540,18 @@
 
     function printLaporanJurnal() {
       const area = document.getElementById('printableJurnalArea');
-      const clone = area.cloneNode(true);
+      if (!area) {
+        return Swal.fire("Info", "Area laporan belum dimuat.", "info");
+      }
+      if (!editableJurnalRows || editableJurnalRows.length === 0) {
+        return Swal.fire("Data Kosong", "Silakan klik 'Muat Data' atau pilih Kelas & Mata Pelajaran terlebih dahulu sebelum mencetak laporan.", "warning");
+      }
 
-      clone.querySelectorAll('.no-print-col').forEach(el => el.remove());
-      clone.querySelectorAll('input').forEach(inp => {
-        const span = document.createElement('span');
-        span.textContent = inp.value;
-        inp.parentNode.replaceChild(span, inp);
-      });
-
-      const win = window.open('', '_blank', 'width=1280,height=800');
-      win.document.write(`
-        <html>
-        <head>
-          <title>Laporan Presensi dan Penilaian - SMKN 1 Purwoasri</title>
-          <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
-          <style>
-            @page { size: landscape; margin: 8mm; }
-            body { font-family: Arial, sans-serif; color: #000; background: #fff; }
-            table, th, td { border: 1px solid #000 !important; padding: 2px 4px !important; font-size: 8.5pt !important; }
-            thead { background-color: #b4c6e7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          </style>
-        </head>
-        <body onload="window.print(); window.close();">${clone.innerHTML}</body>
-        </html>
-      `);
-      win.document.close();
+      updateHeaderKopJurnal();
+      setTimeout(() => {
+        window.print();
+      }, 150);
     }
-
     // =========================================================================
     // ANIMASI DINAMIS PAGI, SIANG, MALAM
     // =========================================================================
