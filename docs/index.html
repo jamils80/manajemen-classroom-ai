@@ -1649,55 +1649,34 @@
       return await response.json();
     }
 
+    function initGoogleTokenClient() {
+      if (tokenClient) return true;
+      if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.includes("ISI_DENGAN")) {
+        Swal.fire("Konfigurasi Belum Lengkap", "GOOGLE_CLIENT_ID belum diisi pada file index.html.", "warning");
+        return false;
+      }
+      if (window.google && google.accounts && google.accounts.oauth2) {
+        tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID,
+          scope: SCOPES,
+          callback: handleAuthResponse
+        });
+        return true;
+      }
+      return false;
+    }
+
     function startGoogleLogin() {
-      if (!tokenClient) {
-        return Swal.fire("Konfigurasi Belum Lengkap", "GOOGLE_CLIENT_ID belum diisi pada file index.html.", "warning");
+      if (!initGoogleTokenClient()) {
+        return Swal.fire(
+          "Layanan Google Belum Siap",
+          "Skrip Google Sign-In masih dimuat atau terblokir jaringan. Silakan tunggu 2 detik lalu klik tombol Login kembali (atau tekan Ctrl + Shift + R).",
+          "warning"
+        );
       }
       tokenClient.requestAccessToken({ prompt: "consent" });
     }
-
-    async function handleAuthResponse(resp) {
-      if (resp.error) {
-        return Swal.fire("Login Gagal", resp.error, "error");
-      }
-      accessToken = resp.access_token;
-
-      Swal.fire({ title: "Memeriksa Akun belajar.id...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-
-      const uRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-        headers: { Authorization: "Bearer " + accessToken }
-      });
-      const uInfo = await uRes.json();
-      const email = (uInfo.email || "").toLowerCase();
-
-      if (!email.includes("belajar.id")) {
-        Swal.close();
-        return Swal.fire("Akses Ditolak", "Aplikasi ini khusus untuk akun @belajar.id. Anda login dengan: " + email, "error");
-      }
-
-      currentTeacher.email = email;
-      document.getElementById('lblTeacherEmailSub').innerText = email;
-      renderAuthHeaderBox();
-
-      const prof = await callGasApi("checkTeacherProfile", { email: email });
-      Swal.close();
-
-      if (prof.success && prof.isRegistered) {
-        currentTeacher = {
-          ...prof,
-          defaultSheetId: prof.teacherSheetId,
-          defaultSheetUrl: prof.teacherSheetUrl
-        };
-        loadTeacherMapelWorkspace();
-        renderAuthHeaderBox();
-        activateMainWorkspace();
-      } else {
-        document.getElementById('regEmail').value = email;
-        document.getElementById('regNama').value = uInfo.name || "";
-        document.getElementById('signupPanel').classList.remove('d-none');
-      }
-    }
-
+    
     async function submitTeacherRegistration() {
       const payload = {
         email: document.getElementById('regEmail').value,
