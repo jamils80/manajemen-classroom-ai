@@ -1041,9 +1041,6 @@
                   <button type="button" class="btn btn-outline-success btn-sm fw-bold" onclick="downloadJurnalExcel()" title="Unduh Laporan Presensi & Nilai dalam format Microsoft Excel (.xlsx)">
                     <i class="bi bi-file-earmark-excel-fill me-1"></i> Download Excel (.xlsx)
                   </button>
-                  <button type="button" class="btn btn-outline-dark btn-sm fw-bold" onclick="bukaGoogleSpreadsheetJurnal()" title="Buka file Google Spreadsheet Database Nilai">
-                    <i class="bi bi-table me-1"></i> Google Spreadsheet
-                  </button>
                 </div>
               </div>
 
@@ -2791,14 +2788,6 @@
         showConfirmButton: false,
         timer: 3000
       });
-    }
-
-    function bukaGoogleSpreadsheetJurnal() {
-      const url = currentTeacher.teacherSheetUrl || (currentTeacher.teacherSheetId ? `https://docs.google.com/spreadsheets/d/${currentTeacher.teacherSheetId}/edit` : "");
-      if (!url) {
-        return Swal.fire("Info", "Link Google Spreadsheet belum terhubung. Silakan periksa profil Anda.", "info");
-      }
-      window.open(url, "_blank", "noopener,noreferrer");
     }
 
     // =========================================================================
