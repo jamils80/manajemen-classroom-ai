@@ -1118,7 +1118,7 @@
               <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                 <div>
                   <h5 class="mb-0 fw-bold text-primary"><i class="bi bi-journal-bookmark-fill me-1"></i> Jurnal Kegiatan Mengajar</h5>
-                  <small class="text-muted">Sinkronisasi otomatis dari Materi &amp; Penugasan Google Classroom sesuai topik, atau tambah/edit manual lalu simpan &amp; cetak.</small>
+                  <small class="text-muted">Sinkronisasi otomatis dari Materi &amp; Penugasan Google Classroom sesuai topik, atau tambah/edit manual lalu simpan &amp; cetak per bulan.</small>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                   <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="loadJurnalMengajar()">
@@ -1139,21 +1139,39 @@
                 </div>
               </div>
 
-              <!-- FILTER KELAS, MATA PELAJARAN / TOPIK & SEMESTER -->
+              <!-- FILTER KELAS, MATA PELAJARAN / TOPIK, BULAN & SEMESTER -->
               <div class="row g-3 mb-3 p-3 bg-light rounded border">
-                <div class="col-md-4">
+                <div class="col-md-3">
                   <label class="form-label fw-bold small">Filter Kelas:</label>
                   <select id="jmFilterKelas" class="form-select form-select-sm fw-bold" onchange="onFilterJurnalMengajarChanged()">
                     <option value="">-- Semua Kelas --</option>
                   </select>
                 </div>
-                <div class="col-md-5">
-                  <label class="form-label fw-bold small">Filter Mata Pelajaran / Topik Classroom:</label>
+                <div class="col-md-4">
+                  <label class="form-label fw-bold small">Filter Mata Pelajaran / Topik:</label>
                   <select id="jmFilterTopik" class="form-select form-select-sm fw-bold" onchange="onFilterJurnalMengajarChanged()">
                     <option value="">-- Semua Topik / Mapel --</option>
                   </select>
                 </div>
                 <div class="col-md-3">
+                  <label class="form-label fw-bold small">Filter Bulan:</label>
+                  <select id="jmFilterBulan" class="form-select form-select-sm fw-bold" onchange="onFilterJurnalMengajarChanged()">
+                    <option value="">-- Semua Bulan (Grup per Bulan) --</option>
+                    <option value="01">Januari</option>
+                    <option value="02">Februari</option>
+                    <option value="03">Maret</option>
+                    <option value="04">April</option>
+                    <option value="05">Mei</option>
+                    <option value="06">Juni</option>
+                    <option value="07">Juli</option>
+                    <option value="08">Agustus</option>
+                    <option value="09">September</option>
+                    <option value="10">Oktober</option>
+                    <option value="11">November</option>
+                    <option value="12">Desember</option>
+                  </select>
+                </div>
+                <div class="col-md-2">
                   <label class="form-label fw-bold small">Tahun Pelajaran:</label>
                   <input type="text" id="jmSemester" class="form-control form-control-sm" value="2026/2027" oninput="updateKopJurnalMengajar()">
                 </div>
@@ -1205,7 +1223,8 @@
                 </div>
                 <div class="d-flex justify-content-between flex-wrap small fw-bold mb-2 px-1">
                   <span>KELAS : <span id="lblJmKelas">-</span></span>
-                  <span>MATA PELAJARAN / TOPIK : <span id="lblJmTopik">-</span></span>
+                  <span>MAPEL / TOPIK : <span id="lblJmTopik">-</span></span>
+                  <span>BULAN : <span id="lblJmBulan">SEMUA BULAN</span></span>
                   <span>GURU : <span id="lblJmGuru">-</span></span>
                 </div>
 
@@ -2897,8 +2916,25 @@
     }
 
     // =========================================================================
-    // TAB 7: JURNAL KEGIATAN MENGAJAR (SINKRON CLASSROOM + MANUAL + EDIT + PRINT)
+    // TAB 7: JURNAL KEGIATAN MENGAJAR (SINKRON CLASSROOM + MANUAL + GRUP BULAN)
     // =========================================================================
+    const NAMA_BULAN_ID = {
+      "01": "JANUARI", "02": "FEBRUARI", "03": "MARET", "04": "APRIL",
+      "05": "MEI", "06": "JUNI", "07": "JULI", "08": "AGUSTUS",
+      "09": "SEPTEMBER", "10": "OKTOBER", "11": "NOVEMBER", "12": "DESEMBER"
+    };
+
+    function getBulanKeyFromTanggal(tglStr) {
+      if (!tglStr || typeof tglStr !== "string" || tglStr.length < 7) return "0000-00";
+      return tglStr.substring(0, 7); // Format: YYYY-MM
+    }
+
+    function formatLabelBulanTahun(ymKey) {
+      if (!ymKey || ymKey === "0000-00") return "TANPA TANGGAL";
+      const [tahun, bulan] = ymKey.split("-");
+      return `${NAMA_BULAN_ID[bulan] || bulan} ${tahun}`;
+    }
+
     async function loadJurnalMengajar() {
       const inpTgl = document.getElementById('jmInputTanggal');
       if (inpTgl && !inpTgl.value) {
@@ -2959,13 +2995,17 @@
     function onFilterJurnalMengajarChanged() {
       const fKelas = document.getElementById('jmFilterKelas').value;
       const fTopik = document.getElementById('jmFilterTopik').value;
+      const fBulan = document.getElementById('jmFilterBulan').value;
 
       editableJurnalMengajarRows = rawJurnalMengajarAll
         .filter(item => {
           const matchK = !fKelas || item.kelas === fKelas;
           const matchT = !fTopik || item.topik === fTopik || item.mapel === fTopik;
-          return matchK && matchT;
+          const itemBulan = (item.tanggal && item.tanggal.length >= 7) ? item.tanggal.substring(5, 7) : "";
+          const matchB = !fBulan || itemBulan === fBulan;
+          return matchK && matchT && matchB;
         })
+        .sort((a, b) => (a.tanggal || "").localeCompare(b.tanggal || ""))
         .map(item => ({ ...item }));
 
       renderTabelJurnalMengajar();
@@ -2974,10 +3014,12 @@
     function updateKopJurnalMengajar() {
       const fKelas = document.getElementById('jmFilterKelas').value;
       const fTopik = document.getElementById('jmFilterTopik').value;
+      const fBulan = document.getElementById('jmFilterBulan').value;
       const smt = document.getElementById('jmSemester').value || "2026/2027";
 
       document.getElementById('lblJmKelas').innerText = fKelas || "SEMUA KELAS";
       document.getElementById('lblJmTopik').innerText = fTopik || "SEMUA TOPIK / MAPEL";
+      document.getElementById('lblJmBulan').innerText = fBulan ? (NAMA_BULAN_ID[fBulan] || fBulan) : "SEMUA BULAN";
       document.getElementById('lblJmSemester').innerText = smt;
       document.getElementById('lblJmGuru').innerText = currentTeacher.namaGuru || "-";
     }
@@ -2996,18 +3038,37 @@
         return;
       }
 
+      let lastYm = "";
+      let nomorPerBulan = 0;
+
       tbody.innerHTML = editableJurnalMengajarRows.map((row, idx) => {
+        const currentYm = getBulanKeyFromTanggal(row.tanggal);
+        let groupHeaderHtml = "";
+
+        if (currentYm !== lastYm) {
+          lastYm = currentYm;
+          nomorPerBulan = 1;
+          groupHeaderHtml = `
+            <tr class="table-secondary fw-bold">
+              <td colspan="9" class="text-start px-2 py-1" style="border-color:#000; background-color:#e2e8f0;">
+                <i class="bi bi-calendar3 me-1"></i> BULAN : ${formatLabelBulanTahun(currentYm)}
+              </td>
+            </tr>`;
+        } else {
+          nomorPerBulan++;
+        }
+
         const badgeSumber = row.sumber === "Classroom"
           ? `<span class="badge bg-primary">Classroom</span>`
           : `<span class="badge bg-secondary">Manual</span>`;
 
-        return `
+        return groupHeaderHtml + `
           <tr>
-            <td class="text-center" style="border-color:#000;">${idx + 1}</td>
+            <td class="text-center" style="border-color:#000;">${nomorPerBulan}</td>
             <td style="border-color:#000; padding:2px;">
               <input type="date" class="form-control form-control-sm border-0 p-1" style="font-size:0.75rem;"
                      value="${row.tanggal || ''}"
-                     onchange="editableJurnalMengajarRows[${idx}].tanggal = this.value">
+                     onchange="editableJurnalMengajarRows[${idx}].tanggal = this.value; renderTabelJurnalMengajar();">
             </td>
             <td style="border-color:#000; padding:2px;">
               <input type="text" class="form-control form-control-sm border-0 p-1 text-center" style="font-size:0.75rem;"
@@ -3076,7 +3137,7 @@
         return Swal.fire("Info", "Tidak ditemukan materi atau penugasan pada topik tersebut.", "info");
       }
 
-      const existingIds = new Set(editableJurnalMengajarRows.map(r => r.id));
+      const existingIds = new Set(rawJurnalMengajarAll.map(r => r.id));
       let addedCount = 0;
 
       fetched.forEach(item => {
@@ -3085,14 +3146,13 @@
             ...item,
             kelas: targetKelas || item.kelas
           };
-          editableJurnalMengajarRows.push(rowObj);
           rawJurnalMengajarAll.push(rowObj);
           addedCount++;
         }
       });
 
       populateFilterJurnalMengajar();
-      renderTabelJurnalMengajar();
+      onFilterJurnalMengajarChanged();
 
       Swal.fire(
         "Sinkronisasi Selesai",
@@ -3129,14 +3189,13 @@
         sumber: "Manual"
       };
 
-      editableJurnalMengajarRows.push(newEntry);
       rawJurnalMengajarAll.push(newEntry);
 
       document.getElementById('jmInputJudul').value = "";
       document.getElementById('jmInputRincian').value = "";
 
       populateFilterJurnalMengajar();
-      renderTabelJurnalMengajar();
+      onFilterJurnalMengajarChanged();
     }
 
     function hapusBarisJurnalMengajar(idx) {
@@ -3168,37 +3227,103 @@
       }
     }
 
+    function buildGroupedPrintHtml() {
+      const fKelas = document.getElementById('jmFilterKelas').value || "SEMUA KELAS";
+      const fTopik = document.getElementById('jmFilterTopik').value || "SEMUA TOPIK / MAPEL";
+      const smt = document.getElementById('jmSemester').value || "2026/2027";
+      const guru = currentTeacher.namaGuru || "-";
+
+      // Kelompokkan data per bulan (YYYY-MM)
+      const groups = {};
+      editableJurnalMengajarRows.forEach(r => {
+        const ym = getBulanKeyFromTanggal(r.tanggal);
+        if (!groups[ym]) groups[ym] = [];
+        groups[ym].push(r);
+      });
+
+      const sortedKeys = Object.keys(groups).sort();
+
+      return sortedKeys.map((ym, gIdx) => {
+        const bulanLabel = formatLabelBulanTahun(ym);
+        const rowsHtml = groups[ym].map((r, i) => `
+          <tr>
+            <td style="text-align:center;">${i + 1}</td>
+            <td style="text-align:center;">${r.tanggal || "-"}</td>
+            <td style="text-align:center;">${r.jam || "-"}</td>
+            <td>${r.topik || "-"}</td>
+            <td style="text-align:center; font-weight:bold;">${r.jenis || "-"}</td>
+            <td style="font-weight:bold; white-space:pre-wrap;">${r.judul || "-"}</td>
+            <td style="white-space:pre-wrap;">${r.rincian || "-"}</td>
+          </tr>
+        `).join("");
+
+        const pageBreakStyle = gIdx > 0 ? "page-break-before: always; break-before: page;" : "";
+
+        return `
+          <div style="${pageBreakStyle} margin-bottom: 16px;">
+            <div style="text-align:center; margin-bottom:8px;">
+              <div style="font-weight:bold; font-size:11pt;">JURNAL KEGIATAN MENGAJAR GURU</div>
+              <div style="font-weight:bold; font-size:11pt;">SMK NEGERI 1 PURWOASRI</div>
+              <div style="font-weight:bold; font-size:9.5pt;">TAHUN PELAJARAN ${smt}</div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:9pt; margin-bottom:6px;">
+              <span>KELAS : ${fKelas}</span>
+              <span>MAPEL / TOPIK : ${fTopik}</span>
+              <span>BULAN : ${bulanLabel}</span>
+              <span>GURU : ${guru}</span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:32px;">NO</th>
+                  <th style="width:92px;">TANGGAL</th>
+                  <th style="width:85px;">JAM</th>
+                  <th style="width:120px;">TOPIK</th>
+                  <th style="width:85px;">JENIS</th>
+                  <th style="width:180px;">NAMA MATERI / PENUGASAN</th>
+                  <th>RINCIAN MATERI / PENUGASAN</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }).join("");
+    }
+
     async function printJurnalMengajar() {
       if (!editableJurnalMengajarRows || editableJurnalMengajarRows.length === 0) {
         return Swal.fire("Data Kosong", "Belum ada data Jurnal Kegiatan Mengajar untuk dicetak.", "warning");
       }
-      updateKopJurnalMengajar();
 
-      const areaEl = document.getElementById('printableJurnalMengajarArea');
-      const areaHtml = areaEl.cloneNode(true);
-      areaHtml.querySelectorAll('.no-print-col').forEach(el => el.remove());
-      areaHtml.querySelectorAll('input, textarea').forEach(inp => {
-        const span = document.createElement('div');
-        span.textContent = inp.value;
-        span.style.whiteSpace = "pre-wrap";
-        inp.parentNode.replaceChild(span, inp);
-      });
-
+      const groupedHtml = buildGroupedPrintHtml();
       const isStandaloneApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
       if (isStandaloneApp) {
         const fKelas = (document.getElementById('jmFilterKelas').value || "Kelas").replace(/[^a-zA-Z0-9_-]/g, "_");
-        const fTopik = (document.getElementById('jmFilterTopik').value || "Topik").replace(/[^a-zA-Z0-9_-]/g, "_");
-        const fileName = `Jurnal_Mengajar_${fKelas}_${fTopik}.pdf`;
+        const fBulan = document.getElementById('jmFilterBulan').value || "Per_Bulan";
+        const fileName = `Jurnal_Mengajar_${fKelas}_${fBulan}.pdf`;
 
-        areaHtml.style.width = "1050px";
-        areaHtml.style.background = "#ffffff";
-        areaHtml.style.color = "#000000";
-        areaHtml.style.padding = "10px";
+        const container = document.createElement("div");
+        container.style.width = "1050px";
+        container.style.background = "#ffffff";
+        container.style.color = "#000000";
+        container.style.padding = "10px";
+        container.innerHTML = `
+          <style>
+            table { width: 100%; border-collapse: collapse; font-size: 9pt; font-family: Arial, sans-serif; }
+            th, td { border: 1px solid #000; padding: 5px 6px; vertical-align: top; }
+            th { text-align: center; background-color: #b4c6e7; }
+          </style>
+          ${groupedHtml}
+        `;
 
         const wrapper = document.createElement("div");
         wrapper.style.position = "fixed";
         wrapper.style.left = "-9999px";
-        wrapper.appendChild(areaHtml);
+        wrapper.appendChild(container);
         document.body.appendChild(wrapper);
 
         try {
@@ -3208,7 +3333,7 @@
             image: { type: 'jpeg', quality: 0.98 },
             html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
             jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
-          }).from(areaHtml).save();
+          }).from(container).save();
         } finally {
           document.body.removeChild(wrapper);
         }
@@ -3235,24 +3360,17 @@
         <!DOCTYPE html>
         <html>
         <head>
-          <title>Cetak Jurnal Kegiatan Mengajar</title>
+          <title>Cetak Jurnal Kegiatan Mengajar per Bulan</title>
           <style>
             @page { size: A4 landscape; margin: 10mm; }
             body { font-family: Arial, sans-serif; color: #000; margin: 0; padding: 0; }
-            .text-center { text-align: center; }
-            .text-uppercase { text-transform: uppercase; }
-            .fw-bold { font-weight: bold; }
-            .mb-0 { margin-bottom: 0; }
-            .mb-2 { margin-bottom: 8px; }
-            .d-flex { display: flex; justify-content: space-between; font-size: 9pt; margin-bottom: 8px; }
             table { width: 100%; border-collapse: collapse; font-size: 9pt; }
-            th, td { border: 1px solid #000; padding: 5px 6px; vertical-align: top; text-align: left; }
+            th, td { border: 1px solid #000; padding: 5px 6px; vertical-align: top; }
             th { text-align: center; background-color: #b4c6e7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            td:nth-child(1), td:nth-child(2), td:nth-child(3), td:nth-child(5) { text-align: center; }
           </style>
         </head>
         <body>
-          ${areaHtml.innerHTML}
+          ${groupedHtml}
         </body>
         </html>
       `);
