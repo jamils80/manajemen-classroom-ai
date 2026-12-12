@@ -924,9 +924,9 @@
                   <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="loadDataJurnal()">
                     <i class="bi bi-arrow-clockwise me-1"></i> Muat Data
                   </button>
-                  <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="tarikSiswaClassroomKeJurnal()" title="Tarik daftar siswa dari Kelas Classroom aktif jika jurnal masih kosong">
-                    <i class="bi bi-people-fill me-1"></i> Tarik Siswa Classroom
-                  </button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="tarikSiswaClassroomKeJurnal()" title="Tarik daftar siswa sesuai Filter Kelas dari Master Sheet Siswa">
+  <i class="bi bi-people-fill me-1"></i> Tarik Siswa Classroom
+</button>
                   <button type="button" class="btn btn-success btn-sm fw-bold" onclick="simpanPerubahanJurnal()">
                     <i class="bi bi-save-fill me-1"></i> Simpan Perubahan ke Spreadsheet
                   </button>
@@ -2329,56 +2329,50 @@
     }
 
     async function tarikSiswaClassroomKeJurnal() {
-      const courseId = document.getElementById('courseSelect').value;
-      const fKelas = document.getElementById('jurnalFilterKelas').value;
-      const fMapel = document.getElementById('jurnalFilterMapel').value;
+  const fKelas = document.getElementById('jurnalFilterKelas').value.trim();
+  const fMapel = document.getElementById('jurnalFilterMapel').value.trim();
 
-      if (!courseId) {
-        return Swal.fire("Kelas Classroom Belum Dipilih", "Pilih Kelas Classroom pada bagian atas halaman terlebih dahulu.", "warning");
-      }
-      if (!fKelas || !fMapel) {
-        return Swal.fire("Filter Belum Dipilih", "Pilih Filter Kelas dan Mata Pelajaran terlebih dahulu.", "warning");
-      }
+  if (!fKelas || !fMapel) {
+    return Swal.fire(
+      "Filter Belum Dipilih",
+      "Pilih Filter Kelas dan Filter Mata Pelajaran terlebih dahulu sebelum menarik daftar siswa!",
+      "warning"
+    );
+  }
 
-      Swal.fire({ title: "Mengambil Daftar Siswa Classroom...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const res = await fetch(`https://classroom.googleapis.com/v1/courses/${courseId}/students?pageSize=100`, {
-        headers: { Authorization: "Bearer " + accessToken }
-      });
-      const json = await res.json();
-      Swal.close();
+  if (!currentTeacher.teacherSheetId) {
+    return Swal.fire(
+      "Spreadsheet Belum Tertaut",
+      "ID Spreadsheet pribadi Anda belum terdeteksi. Silakan muat ulang atau periksa profil Anda.",
+      "warning"
+    );
+  }
 
-      const roster = (json.students || [])
-        .map(s => (s.profile && s.profile.name && s.profile.name.fullName) ? s.profile.name.fullName.toUpperCase() : "")
-        .filter(Boolean)
-        .sort((a, b) => a.localeCompare(b));
+  Swal.fire({
+    title: `Menarik Data Siswa Kelas ${fKelas}...`,
+    text: "Mengambil daftar siswa dari Master Sheet Siswa & menyinkronkan ke Database Nilai",
+    allowOutsideClick: false,
+    didOpen: () => Swal.showLoading()
+  });
 
-      if (roster.length === 0) {
-        return Swal.fire("Kosong", "Tidak ditemukan siswa pada kelas Classroom ini.", "info");
-      }
+  const res = await callGasApi("getMasterStudentsByClass", {
+    kelas: fKelas,
+    mapel: fMapel,
+    teacherSheetId: currentTeacher.teacherSheetId
+  });
+  Swal.close();
 
-      const existingNames = new Set(editableJurnalRows.map(r => r.nama.trim().toUpperCase()));
-      let added = 0;
-      roster.forEach(nama => {
-        if (!existingNames.has(nama)) {
-          editableJurnalRows.push({
-            kelas: fKelas,
-            mapel: fMapel,
-            nama: nama,
-            presensi: new Array(20).fill(""),
-            tp: new Array(10).fill(""),
-            mid: "",
-            psas: "",
-            rataTp: "",
-            na: ""
-          });
-          added++;
-        }
-      });
+  if (!res.success) {
+    return Swal.fire(
+      "Info",
+      res.message || `Data siswa untuk kelas ${fKelas} tidak ditemukan pada tab Siswa.`,
+      "info"
+    );
+  }
 
-      renderTabelJurnal();
-      Swal.fire("Selesai", `${added} siswa baru ditambahkan ke jurnal. Klik "Simpan Perubahan ke Spreadsheet" untuk menyimpannya.`, "success");
-    }
-
+  await loadDataJurnal();
+  Swal.fire("Berhasil!", res.message || `Daftar siswa kelas ${fKelas} berhasil dimuat ke jurnal.`, "success");
+}
     async function simpanPerubahanJurnal() {
       const fKelas = document.getElementById('jurnalFilterKelas').value;
       const fMapel = document.getElementById('jurnalFilterMapel').value;
