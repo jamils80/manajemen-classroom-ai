@@ -1676,6 +1676,48 @@
       }
       tokenClient.requestAccessToken({ prompt: "consent" });
     }
+
+    async function handleAuthResponse(resp) {
+      if (resp.error) {
+        return Swal.fire("Login Gagal", resp.error, "error");
+      }
+      accessToken = resp.access_token;
+
+      Swal.fire({ title: "Memeriksa Akun belajar.id...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      const uRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        headers: { Authorization: "Bearer " + accessToken }
+      });
+      const uInfo = await uRes.json();
+      const email = (uInfo.email || "").toLowerCase();
+
+      if (!email.includes("belajar.id")) {
+        Swal.close();
+        return Swal.fire("Akses Ditolak", "Aplikasi ini khusus untuk akun @belajar.id. Anda login dengan: " + email, "error");
+      }
+
+      currentTeacher.email = email;
+      document.getElementById('lblTeacherEmailSub').innerText = email;
+      renderAuthHeaderBox();
+
+      const prof = await callGasApi("checkTeacherProfile", { email: email });
+      Swal.close();
+
+      if (prof.success && prof.isRegistered) {
+        currentTeacher = {
+          ...prof,
+          defaultSheetId: prof.teacherSheetId,
+          defaultSheetUrl: prof.teacherSheetUrl
+        };
+        loadTeacherMapelWorkspace();
+        renderAuthHeaderBox();
+        activateMainWorkspace();
+      } else {
+        document.getElementById('regEmail').value = email;
+        document.getElementById('regNama').value = uInfo.name || "";
+        document.getElementById('signupPanel').classList.remove('d-none');
+      }
+    }
     
     async function submitTeacherRegistration() {
       const payload = {
@@ -1856,7 +1898,12 @@
       document.getElementById('btnProcess').disabled = true;
 
       const res = await callGasApi("getSubmissionsList", { courseId, courseworkId });
-      studentsList = res.success ? res.data : [];
+      if (!res.success) {
+        document.getElementById('loading').classList.add('d-none');
+        document.getElementById('btnProcess').disabled = false;
+        return Swal.fire("Gagal Memuat Kiriman", res.message || "Terjadi kesalahan pada server.", "error");
+      }
+      studentsList = res.data || [];
       if (studentsList.length === 0) {
         document.getElementById('loading').classList.add('d-none');
         document.getElementById('btnProcess').disabled = false;
@@ -2589,6 +2636,15 @@
         document.body.removeChild(tempWrapper);
       }
     }
+    // =========================================================================
+    // ANIMASI DINAMIS PAGI, SIANG, MALAM
+    // =========================================================================
+    let weatherOverride = "AUTO";
+    let activeWeatherMode = "PAGI";
+    let particles = [];
+    let fireflies = [];
+    let animFrameId;
+
     function detectTimeMode() {
       if (weatherOverride !== "AUTO") return weatherOverride;
       const hour = new Date().getHours();
