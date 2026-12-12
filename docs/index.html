@@ -1120,6 +1120,32 @@
     </div>
   </div>
 
+<!-- Modal Pratinjau File Lampiran Siswa di Dalam Aplikasi -->
+<div class="modal fade" id="filePreviewModal" tabindex="-1" aria-labelledby="filePreviewModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-fullscreen-md-down">
+    <div class="modal-content shadow-lg">
+      <div class="modal-header bg-dark text-white py-2">
+        <h6 class="modal-title text-truncate" id="filePreviewModalLabel" style="max-width: 80%;">
+          <i class="bi bi-file-earmark-check me-2"></i>Pratinjau Tugas Siswa
+        </h6>
+        <div class="d-flex align-items-center gap-2">
+          <a id="btnOpenExternalPreview" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-light" title="Buka di Browser Eksternal">
+            <i class="bi bi-box-arrow-up-right"></i>
+          </a>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+      </div>
+      <div class="modal-body p-0 bg-secondary bg-opacity-10 position-relative" style="height: 78vh;">
+        <div id="previewLoader" class="position-absolute top-50 start-50 translate-middle text-center">
+          <div class="spinner-border text-primary" role="status"></div>
+          <div class="small text-muted mt-2">Memuat pratinjau file...</div>
+        </div>
+        <iframe id="filePreviewFrame" src="" class="w-100 h-100 border-0" allow="autoplay" onload="document.getElementById('previewLoader').classList.add('d-none');"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
+  
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
@@ -1822,6 +1848,7 @@
           ? item.files
           : (item.fileName && item.fileName !== "Tanpa Lampiran" && item.fileName !== "Tanpa File"
               ? [{
+                  id: item.fileId || "",
                   name: item.fileName,
                   url: item.fileUrl || (item.fileId ? `https://drive.google.com/file/d/${item.fileId}/view` : "")
                 }]
@@ -1833,24 +1860,29 @@
           filesList = nonLkpdFiles;
         }
 
-        // Render tautan klik untuk setiap file (PDF, JPG, Docs, dll.)
+        // Render tombol pratinjau modal di dalam aplikasi untuk setiap file (PDF, JPG, Docs, dll.)
         const attachmentsHtml = filesList.length > 0
-          ? filesList.map((f, idx) => {
+          ? filesList.map((f) => {
               const extMatch = (f.name || "").match(/\.([a-zA-Z0-9]+)$/);
               const ext = extMatch ? extMatch[1].toLowerCase() : "";
               let iconCls = "bi-file-earmark-text";
               if (ext === "pdf") iconCls = "bi-file-earmark-pdf-fill text-warning";
               else if (["jpg", "jpeg", "png", "webp", "heic"].includes(ext)) iconCls = "bi-file-earmark-image-fill text-info";
 
-              if (f.url) {
-                return `<a href="${f.url}" target="_blank" rel="noopener noreferrer"
-                           class="btn btn-sm btn-primary text-white text-decoration-none d-inline-flex align-items-center gap-1 py-0 px-2 shadow-sm"
+              if (f.url || f.id) {
+                const safeName = (f.name || "File Siswa").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+                const safeUrl = (f.url || "").replace(/'/g, "\\'");
+                const safeId = (f.id || "").replace(/'/g, "\\'");
+
+                return `<button type="button"
+                           onclick="openFilePreviewModal('${safeName}', '${safeUrl}', '${safeId}')"
+                           class="btn btn-sm btn-primary text-white d-inline-flex align-items-center gap-1 py-0 px-2 shadow-sm"
                            style="font-size: 0.76rem;"
-                           title="Klik untuk membuka file pengumpulan siswa: ${f.name}">
+                           title="Klik untuk membuka pratinjau file di dalam aplikasi: ${safeName}">
                           <i class="bi ${iconCls}"></i>
                           <span>${f.name}</span>
-                          <i class="bi bi-box-arrow-up-right" style="font-size: 0.68rem;"></i>
-                        </a>`;
+                          <i class="bi bi-eye-fill" style="font-size: 0.68rem;"></i>
+                        </button>`;
               }
               return `<span class="badge bg-secondary py-1 px-2">${f.name}</span>`;
             }).join(" ")
@@ -1884,7 +1916,6 @@
       currentIndex++;
       processNextStudent();
     }
-
     async function sendSingleGrade(no, submissionId, studentName) {
       Swal.fire({ title: "Menyimpan Nilai...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       const res = await callGasApi("simpanNilaiSiswa", {
@@ -2720,6 +2751,46 @@
         }
       }
     }
+
+    function openFilePreviewModal(fileName, rawUrl, fileId) {
+  let previewUrl = rawUrl || "";
+  let externalUrl = rawUrl || "";
+
+  // Konversi link Google Drive agar bisa dibuka di dalam iframe (/preview)
+  if (fileId) {
+    previewUrl = `https://drive.google.com/file/d/${fileId}/preview`;
+    if (!externalUrl) externalUrl = `https://drive.google.com/file/d/${fileId}/view`;
+  } else if (previewUrl.includes("drive.google.com")) {
+    const match = previewUrl.match(/\/d\/([-\w]{25,})/) || previewUrl.match(/[?&]id=([-\w]{25,})/);
+    if (match && match[1]) {
+      previewUrl = `https://drive.google.com/file/d/${match[1]}/preview`;
+    } else {
+      previewUrl = previewUrl.replace(/\/(view|edit)(\?.*)?$/, "/preview");
+    }
+  } else if (previewUrl.includes("docs.google.com")) {
+    previewUrl = previewUrl.replace(/\/(edit|view)(\?.*)?$/, "/preview");
+  }
+
+  document.getElementById("filePreviewModalLabel").innerHTML =
+    `<i class="bi bi-file-earmark-check me-2"></i>${fileName || "Pratinjau Tugas Siswa"}`;
+  document.getElementById("btnOpenExternalPreview").href = externalUrl || previewUrl;
+  document.getElementById("previewLoader").classList.remove("d-none");
+  document.getElementById("filePreviewFrame").src = previewUrl;
+
+  const modalEl = document.getElementById("filePreviewModal");
+  const modalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+  modalInstance.show();
+}
+
+// Bersihkan iframe saat dialog ditutup
+document.addEventListener("DOMContentLoaded", function() {
+  const modalEl = document.getElementById("filePreviewModal");
+  if (modalEl) {
+    modalEl.addEventListener("hidden.bs.modal", function() {
+      document.getElementById("filePreviewFrame").src = "about:blank";
+    });
+  }
+});
   </script>
 </body>
 </html>
