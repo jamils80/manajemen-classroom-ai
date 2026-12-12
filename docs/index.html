@@ -2565,7 +2565,7 @@
       }
     }
 
-    async function printLaporanJurnal() {
+    async function printLaporanJurnal(forceDownloadPdf = false) {
       const area = document.getElementById('printableJurnalArea');
       if (!area) {
         return Swal.fire("Info", "Area laporan belum dimuat.", "info");
@@ -2576,6 +2576,18 @@
 
       updateHeaderKopJurnal();
 
+      // Deteksi apakah dibuka sebagai Aplikasi Desktop/PWA (standalone) atau Browser biasa
+      const isStandaloneApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+      // Jika dibuka di Browser biasa (Chrome/Edge) dan tidak memilih paksa unduh PDF -> buka Dialog Print Printer
+      if (!isStandaloneApp && !forceDownloadPdf) {
+        setTimeout(() => {
+          window.print();
+        }, 120);
+        return;
+      }
+
+      // Jika dibuka di Aplikasi Desktop/PWA -> unduh PDF langsung agar bebas pop-up error Windows
       const fKelas = (document.getElementById('jurnalFilterKelas').value || "Kelas").replace(/[^a-zA-Z0-9_-]/g, "_");
       const fMapel = (document.getElementById('jurnalFilterMapel').value || "Mapel").replace(/[^a-zA-Z0-9_-]/g, "_");
       const fileName = `Laporan_Presensi_Nilai_${fKelas}_${fMapel}.pdf`;
@@ -2587,7 +2599,6 @@
         didOpen: () => Swal.showLoading()
       });
 
-      // Kloning tabel & ubah semua input menjadi teks rapi tanpa kolom Aksi
       const clone = area.cloneNode(true);
       clone.style.width = "1100px";
       clone.style.background = "#ffffff";
@@ -2602,7 +2613,6 @@
         inp.parentNode.replaceChild(span, inp);
       });
 
-      // Container sementara di luar layar agar dirender sempurna oleh html2pdf
       const tempWrapper = document.createElement("div");
       tempWrapper.style.position = "fixed";
       tempWrapper.style.left = "-9999px";
@@ -2635,6 +2645,7 @@
       } finally {
         document.body.removeChild(tempWrapper);
       }
+    }
     }
     // =========================================================================
     // ANIMASI DINAMIS PAGI, SIANG, MALAM
