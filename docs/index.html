@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --sidebar-width: 268px;
@@ -444,28 +445,52 @@
 
  @media print {
       @page {
-        size: A4 landscape;
-        margin: 8mm;
+        size: 297mm 210mm;
+        margin: 7mm;
       }
       html, body {
+        width: 283mm !important;
+        height: auto !important;
         background: #ffffff !important;
         background-image: none !important;
         margin: 0 !important;
         padding: 0 !important;
         overflow: visible !important;
       }
-      body * {
-        visibility: hidden !important;
+      /* Sembunyikan elemen luar dengan display:none agar tidak memicu auto-rotate atau halaman kosong */
+      #weatherSwitcher,
+      #morningMistOverlay,
+      #weatherCanvas,
+      .app-sidebar,
+      .app-topbar,
+      #signupPanel,
+      .modal,
+      .modal-backdrop,
+      .swal2-container,
+      .no-print-col {
+        display: none !important;
       }
-      #printableJurnalArea,
-      #printableJurnalArea * {
-        visibility: visible !important;
+      .app-main-wrapper,
+      .app-content-area,
+      #mainAppContainer,
+      .tab-content,
+      #jurnal-pane,
+      #jurnal-pane > .card {
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      #jurnal-pane > .card > *:not(#printableJurnalArea) {
+        display: none !important;
       }
       #printableJurnalArea {
-        position: absolute !important;
-        left: 0 !important;
-        top: 0 !important;
+        position: static !important;
         width: 100% !important;
+        max-width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
         border: none !important;
@@ -474,22 +499,39 @@
       }
       #printableJurnalArea .table-responsive {
         overflow: visible !important;
+        width: 100% !important;
       }
       #printableJurnalArea table {
         width: 100% !important;
+        table-layout: fixed !important;
         border-collapse: collapse !important;
-        font-size: 7.5pt !important;
+        font-size: 6.5pt !important;
         color: #000000 !important;
       }
       #printableJurnalArea thead {
+        display: table-header-group !important;
         background-color: #b4c6e7 !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
+      #printableJurnalArea tr {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
       #printableJurnalArea th,
       #printableJurnalArea td {
         border: 1px solid #000000 !important;
-        padding: 2px 3px !important;
+        padding: 2px 1px !important;
+        overflow: hidden !important;
+        word-wrap: break-word !important;
+      }
+      #printableJurnalArea th:nth-child(1),
+      #printableJurnalArea td:nth-child(1) {
+        width: 22px !important;
+      }
+      #printableJurnalArea th:nth-child(2),
+      #printableJurnalArea td:nth-child(2) {
+        width: 135px !important;
       }
       #printableJurnalArea .jurnal-cell-input,
       #printableJurnalArea .jurnal-name-input {
@@ -497,16 +539,10 @@
         background: transparent !important;
         box-shadow: none !important;
         color: #000000 !important;
-        font-size: 7.5pt !important;
+        font-size: 6.5pt !important;
         padding: 0 !important;
-        min-width: auto !important;
-      }
-      .no-print-col,
-      #weatherSwitcher,
-      #morningMistOverlay,
-      #weatherCanvas {
-        display: none !important;
-        visibility: hidden !important;
+        width: 100% !important;
+        min-width: 0 !important;
       }
     }
   </style>
@@ -1001,6 +1037,12 @@
                   </button>
                   <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="printLaporanJurnal()">
                     <i class="bi bi-printer-fill me-1"></i> Print Laporan Presensi dan Penilaian
+                  </button>
+                  <button type="button" class="btn btn-outline-success btn-sm fw-bold" onclick="downloadJurnalExcel()" title="Unduh Laporan Presensi & Nilai dalam format Microsoft Excel (.xlsx)">
+                    <i class="bi bi-file-earmark-excel-fill me-1"></i> Download Excel (.xlsx)
+                  </button>
+                  <button type="button" class="btn btn-outline-dark btn-sm fw-bold" onclick="bukaGoogleSpreadsheetJurnal()" title="Buka file Google Spreadsheet Database Nilai">
+                    <i class="bi bi-table me-1"></i> Google Spreadsheet
                   </button>
                 </div>
               </div>
@@ -2646,6 +2688,119 @@
         document.body.removeChild(tempWrapper);
       }
     }
+    function downloadJurnalExcel() {
+      if (!editableJurnalRows || editableJurnalRows.length === 0) {
+        return Swal.fire("Data Kosong", "Silakan klik 'Muat Data' atau pilih Kelas & Mata Pelajaran terlebih dahulu sebelum mengunduh Excel.", "warning");
+      }
+
+      if (typeof XLSX === "undefined") {
+        return Swal.fire("Library Belum Siap", "Library Excel (SheetJS) masih dimuat. Silakan coba beberapa detik lagi.", "warning");
+      }
+
+      const fKelas = document.getElementById('jurnalFilterKelas').value || "SEMUA_KELAS";
+      const fMapel = document.getElementById('jurnalFilterMapel').value || "SEMUA_MAPEL";
+      const kktp = Number(document.getElementById('jurnalKktp').value) || 80;
+      const smt = document.getElementById('jurnalSemester').value || "2026/2027";
+      const guru = currentTeacher.namaGuru || "-";
+
+      // Susun struktur baris lengkap dengan Kop Sekolah & Header Gabungan (Merge Cells)
+      const aoa = [
+        ["DAFTAR HADIR DAN DAFTAR NILAI"],
+        ["SMK NEGERI 1 PURWOASRI"],
+        [`TAHUN PELAJARAN ${smt}`],
+        [`KELAS : ${fKelas}`, "", "", `MATA PELAJARAN : ${fMapel}`, "", "", "", "", "", "", "", `KKTP : ${kktp}`, "", "", `GURU : ${guru}`],
+        [],
+        [
+          "NO", "NAMA SISWA",
+          "DAFTAR HADIR", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+          "N I L A I", "", "", "", "", "", "", "", "", "", "", "", "", ""
+        ],
+        [
+          "", "",
+          "1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
+          "11", "12", "13", "14", "15", "16", "17", "18", "19", "20",
+          "TP 1", "TP 2", "TP 3", "TP 4", "TP 5", "TP 6", "TP 7", "TP 8", "TP 9", "TP 10",
+          "RATA-RATA TP", "MID SMT", "PSAS", "N A"
+        ]
+      ];
+
+      editableJurnalRows.forEach((row, idx) => {
+        hitungKalkulasiBarisJurnal(row);
+        const pVals = Array.from({ length: 20 }, (_, i) => (row.presensi && row.presensi[i]) ? row.presensi[i] : "");
+        const tpVals = Array.from({ length: 10 }, (_, i) => {
+          const v = row.tp && row.tp[i];
+          return (v !== "" && v !== null && v !== undefined && !isNaN(Number(v))) ? Number(v) : "";
+        });
+        const rataVal = row.rataTp !== "" ? Number(row.rataTp) : "";
+        const midVal = (row.mid !== "" && row.mid !== null && !isNaN(Number(row.mid))) ? Number(row.mid) : "";
+        const psasVal = (row.psas !== "" && row.psas !== null && !isNaN(Number(row.psas))) ? Number(row.psas) : "";
+        const naVal = row.na !== "" ? Number(row.na) : "";
+
+        aoa.push([
+          idx + 1,
+          row.nama || "",
+          ...pVals,
+          ...tpVals,
+          rataVal,
+          midVal,
+          psasVal,
+          naVal
+        ]);
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+      // Pengaturan Merge Cells agar rapi sesuai format laporan
+      ws["!merges"] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 35 } }, // Judul 1
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 35 } }, // Judul 2
+        { s: { r: 2, c: 0 }, e: { r: 2, c: 35 } }, // Tahun Pelajaran
+        { s: { r: 5, c: 0 }, e: { r: 6, c: 0 } },  // NO
+        { s: { r: 5, c: 1 }, e: { r: 6, c: 1 } },  // NAMA SISWA
+        { s: { r: 5, c: 2 }, e: { r: 5, c: 21 } }, // DAFTAR HADIR (20 kolom)
+        { s: { r: 5, c: 22 }, e: { r: 5, c: 35 } } // NILAI (14 kolom)
+      ];
+
+      // Atur lebar kolom proporsional & orientasi halaman A4 Landscape saat dicetak dari Excel
+      ws["!cols"] = [
+        { wch: 5 },  // NO
+        { wch: 30 }, // NAMA SISWA
+        ...Array(20).fill({ wch: 4 }),  // Pertemuan 1-20
+        ...Array(10).fill({ wch: 6 }),  // TP 1-10
+        { wch: 11 }, // RATA-RATA TP
+        { wch: 8 },  // MID SMT
+        { wch: 7 },  // PSAS
+        { wch: 7 }   // NA
+      ];
+      ws["!pageSetup"] = { orientation: "landscape", paperSize: 9, fitToWidth: 1, fitToHeight: 0 };
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Presensi_dan_Nilai");
+
+      const safeKelas = fKelas.replace(/[^a-zA-Z0-9_-]/g, "_");
+      const safeMapel = fMapel.replace(/[^a-zA-Z0-9_-]/g, "_");
+      const fileName = `Laporan_Presensi_Nilai_${safeKelas}_${safeMapel}.xlsx`;
+
+      XLSX.writeFile(wb, fileName);
+
+      Swal.fire({
+        toast: true,
+        position: "top-end",
+        icon: "success",
+        title: `File Excel berhasil diunduh: ${fileName}`,
+        showConfirmButton: false,
+        timer: 3000
+      });
+    }
+
+    function bukaGoogleSpreadsheetJurnal() {
+      const url = currentTeacher.teacherSheetUrl || (currentTeacher.teacherSheetId ? `https://docs.google.com/spreadsheets/d/${currentTeacher.teacherSheetId}/edit` : "");
+      if (!url) {
+        return Swal.fire("Info", "Link Google Spreadsheet belum terhubung. Silakan periksa profil Anda.", "info");
+      }
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
     // =========================================================================
     // ANIMASI DINAMIS PAGI, SIANG, MALAM
     // =========================================================================
