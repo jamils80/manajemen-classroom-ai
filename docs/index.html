@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
       --sidebar-width: 268px;
@@ -2538,7 +2539,7 @@
       }
     }
 
-    function printLaporanJurnal() {
+    async function printLaporanJurnal() {
       const area = document.getElementById('printableJurnalArea');
       if (!area) {
         return Swal.fire("Info", "Area laporan belum dimuat.", "info");
@@ -2548,19 +2549,67 @@
       }
 
       updateHeaderKopJurnal();
-      setTimeout(() => {
-        window.print();
-      }, 150);
-    }
-    // =========================================================================
-    // ANIMASI DINAMIS PAGI, SIANG, MALAM
-    // =========================================================================
-    let weatherOverride = "AUTO";
-    let activeWeatherMode = "PAGI";
-    let particles = [];
-    let fireflies = [];
-    let animFrameId;
 
+      const fKelas = (document.getElementById('jurnalFilterKelas').value || "Kelas").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const fMapel = (document.getElementById('jurnalFilterMapel').value || "Mapel").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const fileName = `Laporan_Presensi_Nilai_${fKelas}_${fMapel}.pdf`;
+
+      Swal.fire({
+        title: "Menyiapkan Dokumen PDF...",
+        text: "Merender laporan A4 Landscape siap cetak",
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+      });
+
+      // Kloning tabel & ubah semua input menjadi teks rapi tanpa kolom Aksi
+      const clone = area.cloneNode(true);
+      clone.style.width = "1100px";
+      clone.style.background = "#ffffff";
+      clone.style.color = "#000000";
+      clone.style.padding = "10px";
+
+      clone.querySelectorAll('.no-print-col').forEach(el => el.remove());
+      clone.querySelectorAll('input').forEach(inp => {
+        const span = document.createElement('span');
+        span.textContent = inp.value;
+        span.style.fontWeight = inp.classList.contains('jurnal-name-input') ? "normal" : "bold";
+        inp.parentNode.replaceChild(span, inp);
+      });
+
+      // Container sementara di luar layar agar dirender sempurna oleh html2pdf
+      const tempWrapper = document.createElement("div");
+      tempWrapper.style.position = "fixed";
+      tempWrapper.style.left = "-9999px";
+      tempWrapper.style.top = "0";
+      tempWrapper.appendChild(clone);
+      document.body.appendChild(tempWrapper);
+
+      try {
+        const opt = {
+          margin: [6, 6, 6, 6],
+          filename: fileName,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+        };
+
+        await html2pdf().set(opt).from(clone).save();
+        Swal.close();
+        Swal.fire({
+          toast: true,
+          position: "top-end",
+          icon: "success",
+          title: `PDF berhasil diunduh: ${fileName}`,
+          showConfirmButton: false,
+          timer: 3000
+        });
+      } catch (err) {
+        Swal.close();
+        Swal.fire("Gagal Membuat PDF", err.message || "Terjadi kesalahan saat membuat dokumen PDF.", "error");
+      } finally {
+        document.body.removeChild(tempWrapper);
+      }
+    }
     function detectTimeMode() {
       if (weatherOverride !== "AUTO") return weatherOverride;
       const hour = new Date().getHours();
@@ -2839,7 +2888,7 @@ document.addEventListener("DOMContentLoaded", function() {
   const modalEl = document.getElementById("filePreviewModal");
   if (modalEl) {
     modalEl.addEventListener("hidden.bs.modal", function() {
-      document.getElementById("filePreviewFrame").src = "about:blank";
+      document.getElementById("filePreviewFrame").removeAttribute("src");
     });
   }
 });
