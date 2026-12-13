@@ -1760,21 +1760,6 @@
       `;
     }
 
-    function openGoogleClassroom() {
-      const courseSelect = document.getElementById('courseSelect');
-      const selectedOption = courseSelect && courseSelect.selectedIndex > 0
-        ? courseSelect.options[courseSelect.selectedIndex]
-        : null;
-      const alternateLink = selectedOption ? selectedOption.getAttribute('data-link') : "";
-      const authParam = currentTeacher.email ? `?authuser=${encodeURIComponent(currentTeacher.email)}` : "";
-
-      const targetUrl = alternateLink
-        ? alternateLink
-        : `https://classroom.google.com/u/0/h${authParam}`;
-
-      window.open(targetUrl, "_blank", "noopener,noreferrer");
-    }
-
     function copyTeacherSheetId() {
       const sheetId = currentTeacher.teacherSheetId;
       if (!sheetId) {
@@ -2241,14 +2226,74 @@
       Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
     }
 
+    // 1. Buka Classroom di Tab Browser Penuh (agar ada Address Bar & Klik Kanan normal)
+    function openGoogleClassroom() {
+      const courseSelect = document.getElementById('courseSelect');
+      const selectedOption = courseSelect && courseSelect.selectedIndex > 0
+        ? courseSelect.options[courseSelect.selectedIndex]
+        : null;
+      const alternateLink = selectedOption ? selectedOption.getAttribute('data-link') : "";
+      const authParam = currentTeacher.email ? `?authuser=${encodeURIComponent(currentTeacher.email)}` : "";
+
+      const targetUrl = alternateLink
+        ? alternateLink
+        : `https://classroom.google.com/u/0/h${authParam}`;
+
+      // Membuka di tab browser reguler (bukan jendela popup minimalis)
+      const win = window.open(targetUrl, "_blank");
+      if (win) win.focus();
+    }
+
+    // 2. Impor Nilai Google Form (Otomatis deteksi link dari Tugas Aktif + Tombol Copy)
     async function prosesImporNilaiForm() {
+      const wId = document.getElementById('workSelect').value;
+      const foundWork = globalWorksData.find(w => String(w.id) === String(wId));
+      
+      // Cari otomatis apakah tugas yang dipilih memiliki lampiran Google Form
+      let detectedFormUrl = "";
+      if (foundWork) {
+        if (foundWork.formUrl) {
+          detectedFormUrl = foundWork.formUrl;
+        } else if (Array.isArray(foundWork.materials)) {
+          const formMat = foundWork.materials.find(m => m.form && m.form.formUrl);
+          if (formMat) detectedFormUrl = formMat.form.formUrl;
+          else {
+            const linkMat = foundWork.materials.find(m => m.link && m.link.url && m.link.url.includes("docs.google.com/forms"));
+            if (linkMat) detectedFormUrl = linkMat.link.url;
+          }
+        }
+      }
+
       const { value: formUrl } = await Swal.fire({
         title: "Impor Nilai Google Form",
+        html: detectedFormUrl
+          ? `<div class="alert alert-success py-2 px-3 small text-start mb-2">
+               <i class="bi bi-check-circle-fill me-1"></i> Link Google Form terdeteksi otomatis dari tugas <strong>${foundWork.title}</strong>!
+             </div>`
+          : `<div class="small text-muted mb-2">Tempel link Google Form di bawah ini:</div>`,
         input: "url",
-        inputPlaceholder: "Tempel link Google Form...",
-        showCancelButton: true
+        inputValue: detectedFormUrl,
+        inputPlaceholder: "https://docs.google.com/forms/d/...",
+        showCancelButton: true,
+        showDenyButton: !!detectedFormUrl,
+        denyButtonText: '<i class="bi bi-clipboard"></i> Copy Link',
+        denyButtonColor: '#6c757d',
+        confirmButtonText: '📥 Impor Nilai',
+        preConfirm: (val) => {
+          if (!val) Swal.showValidationMessage("Link Google Form tidak boleh kosong!");
+          return val;
+        }
+      }).then(async (result) => {
+        if (result.isDenied && detectedFormUrl) {
+          await navigator.clipboard.writeText(detectedFormUrl);
+          Swal.fire({ toast: true, position: "top-end", icon: "success", title: "Link Form tersalin!", showConfirmButton: false, timer: 2000 });
+          return { value: null };
+        }
+        return result;
       });
+
       if (!formUrl) return;
+
       Swal.fire({ title: "Membaca Nilai Form...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       const res = await callGasApi("imporNilaiLangsungDariForm", {
         formUrl,
@@ -2257,7 +2302,7 @@
       });
       Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
     }
-
+    
     async function submitTugasBaru(e) {
       e.preventDefault();
       Swal.fire({ title: "Menerbitkan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
