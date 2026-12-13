@@ -2244,8 +2244,9 @@
       if (win) win.focus();
     }
 
-    // 2. Impor Nilai Google Form (Otomatis deteksi link dari Tugas Aktif + Tombol Copy)
+    // 2. Impor Nilai Google Form (Otomatis deteksi link & kirim workTitle + courseId)
     async function prosesImporNilaiForm() {
+      const courseId = document.getElementById('courseSelect').value;
       const wId = document.getElementById('workSelect').value;
       const foundWork = globalWorksData.find(w => String(w.id) === String(wId));
       
@@ -2297,6 +2298,8 @@
       Swal.fire({ title: "Membaca Nilai Form...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       const res = await callGasApi("imporNilaiLangsungDariForm", {
         formUrl,
+        courseId: courseId,
+        workTitle: foundWork ? foundWork.title : "",
         teacherSheetId: currentTeacher.teacherSheetId,
         targetCol: document.getElementById('globalTargetCol').value
       });
