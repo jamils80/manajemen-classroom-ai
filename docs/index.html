@@ -1458,6 +1458,93 @@
     };
 
     // =========================================================================
+    // FUNGSI RESET OTOMATIS UNTUK SEMUA 7 TAB SETELAH PROSES SIMPAN / TERBIT
+    // =========================================================================
+    function resetPresensiTab() {
+      document.getElementById('presensiTanggal').value = new Date().toISOString().split('T')[0];
+      document.getElementById('presensiJam').value = "10:00";
+      const pSel = document.getElementById('presensiWorkSelect');
+      if (pSel) pSel.value = "";
+      document.getElementById('rekapTableBody').innerHTML = "";
+      document.getElementById('rekapPresensiArea').classList.add('d-none');
+    }
+
+    function resetKoreksiAiTab() {
+      const wSel = document.getElementById('workSelect');
+      if (wSel) wSel.value = "";
+      document.getElementById('soalText').value = "";
+      document.getElementById('kunciText').value = "";
+      document.getElementById('loading').classList.add('d-none');
+      document.getElementById('progressText').innerText = "Memproses...";
+      document.getElementById('btnProcess').disabled = false;
+      document.getElementById('batchSaveContainer').classList.add('d-none');
+      document.getElementById('results').innerHTML = "";
+      studentsList = [];
+      currentIndex = 0;
+    }
+
+    function resetPostingTugasTab() {
+      document.getElementById('tugasType').value = "ASSIGNMENT";
+      document.getElementById('tugasJudul').value = "";
+      document.getElementById('tugasInstruksi').value = "";
+      document.getElementById('tugasLinkUrl').value = "";
+    }
+
+    function resetGeneratorKuisTab() {
+      document.getElementById('genJudulKuis').value = "";
+      document.getElementById('genTpAtp').value = "";
+      document.getElementById('jumlahPG').value = 5;
+      document.getElementById('jumlahComplex').value = 2;
+      document.getElementById('jumlahTrueFalse').value = 2;
+      document.getElementById('jumlahEssay').value = 1;
+      hitungTotalSoal();
+      generatedQuestionsData = [];
+      document.getElementById('containerSoalList').innerHTML = "";
+      document.getElementById('previewCountBadge').innerText = "0 Soal Siap Ekspor";
+      document.getElementById('previewSoalCard').classList.add('d-none');
+    }
+
+    function resetPostingForumTab() {
+      document.getElementById('forumText').value = "";
+      document.getElementById('forumLinkUrl').value = "";
+    }
+
+    function resetJurnalPresensiNilaiTab() {
+      document.getElementById('jurnalFilterKelas').value = "";
+      document.getElementById('jurnalFilterMapel').value = "";
+      document.getElementById('jurnalKktp').value = 80;
+      document.getElementById('jurnalSemester').value = "2026/2027";
+      editableJurnalRows = [];
+      updateHeaderKopJurnal();
+      document.getElementById('tbodyJurnalNilai').innerHTML = `
+        <tr>
+          <td colspan="37" class="text-muted py-3">
+            Data berhasil disimpan &amp; tampilan direset. Klik tombol <strong>Muat Data</strong> atau pilih Filter Kelas &amp; Mata Pelajaran untuk menampilkan data kembali.
+          </td>
+        </tr>`;
+    }
+
+    function resetJurnalMengajarTab() {
+      document.getElementById('jmFilterKelas').value = "";
+      document.getElementById('jmFilterTopik').value = "";
+      document.getElementById('jmFilterBulan').value = "";
+      document.getElementById('jmSemester').value = "2026/2027";
+      document.getElementById('jmInputTanggal').value = new Date().toISOString().split('T')[0];
+      document.getElementById('jmInputJam').value = "";
+      document.getElementById('jmInputJenis').value = "Materi";
+      document.getElementById('jmInputJudul').value = "";
+      document.getElementById('jmInputRincian').value = "";
+      editableJurnalMengajarRows = [];
+      updateKopJurnalMengajar();
+      document.getElementById('tbodyJurnalMengajar').innerHTML = `
+        <tr>
+          <td colspan="9" class="text-center text-muted py-3">
+            Data berhasil disimpan &amp; tampilan direset. Klik <strong>Muat Data</strong> atau <strong>Tarik dari Classroom</strong> untuk menampilkan Jurnal Kegiatan Mengajar.
+          </td>
+        </tr>`;
+    }
+
+    // =========================================================================
     // KONTROL SIDEBAR NAVIGASI SAMPING (COLLAPSIBLE / AUTO-HIDE)
     // =========================================================================
     function toggleSidebarCollapse() {
@@ -2007,6 +2094,9 @@
       document.getElementById('soalText').value = found ? found.description : "";
     }
 
+    // =========================================================================
+    // TAB 1: PRESENSI SISWA (DENGAN AUTO-RESET SETELAH SIMPAN / TERBIT)
+    // =========================================================================
     async function submitPresensi() {
       const courseId = document.getElementById('courseSelect').value;
       const meta = getActiveContextMeta();
@@ -2018,7 +2108,10 @@
       Swal.fire({ title: "Menerbitkan Presensi...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       const res = await callGasApi("createPresensiTask", { courseId, mapelName, tanggal, jam });
       Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
-      if (res.success) loadCoursework(document.getElementById('globalTopicSelect').value);
+      if (res.success) {
+        await loadCoursework(document.getElementById('globalTopicSelect').value);
+        resetPresensiTab();
+      }
     }
 
     async function tutupPresensi() {
@@ -2031,17 +2124,16 @@
       const res = await callGasApi("closeAndMovePresensi", {
         courseId, courseworkId, targetCol, teacherSheetId: currentTeacher.teacherSheetId
       });
-      Swal.fire(res.success ? "Selesai" : "Gagal", res.message, res.success ? "success" : "error");
+      await Swal.fire(res.success ? "Selesai" : "Gagal", res.message, res.success ? "success" : "error");
 
-      if (res.success && res.rekapData) {
-        const tbody = document.getElementById('rekapTableBody');
-        tbody.innerHTML = res.rekapData.map(d =>
-          `<tr><td>${d.no}</td><td>${d.studentName}</td><td>${d.status}</td><td>${d.lampiran}</td></tr>`
-        ).join("");
-        document.getElementById('rekapPresensiArea').classList.remove('d-none');
+      if (res.success) {
+        resetPresensiTab();
       }
     }
 
+    // =========================================================================
+    // TAB 2: KOREKSI TUGAS AI (DENGAN AUTO-RESET SETELAH SIMPAN / KIRIM)
+    // =========================================================================
     async function startProcessing() {
       const courseId = document.getElementById('courseSelect').value;
       const courseworkId = document.getElementById('workSelect').value;
@@ -2050,6 +2142,7 @@
 
       document.getElementById('loading').classList.remove('d-none');
       document.getElementById('results').innerHTML = "";
+      document.getElementById('batchSaveContainer').classList.add('d-none');
       document.getElementById('btnProcess').disabled = true;
 
       const res = await callGasApi("getSubmissionsList", { courseId, courseworkId });
@@ -2136,7 +2229,7 @@
           : `<span class="badge bg-secondary py-1 px-2">${item.fileName || "Tanpa Lampiran"}</span>`;
 
         document.getElementById('results').innerHTML += `
-          <div class="card shadow-sm mb-3 student-card" data-submission-id="${item.submissionId}">
+          <div id="student-card-${item.no}" class="card shadow-sm mb-3 student-card" data-submission-id="${item.submissionId}">
             <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
               <strong class="student-name-text">${item.studentName}</strong>
               <div class="d-flex flex-wrap justify-content-end align-items-center gap-1">
@@ -2175,7 +2268,15 @@
         targetCol: document.getElementById('globalTargetCol').value,
         teacherSheetId: currentTeacher.teacherSheetId
       });
-      Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+      await Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+
+      if (res.success) {
+        const cardEl = document.getElementById('student-card-' + no);
+        if (cardEl) cardEl.remove();
+        if (document.querySelectorAll('.student-card').length === 0) {
+          resetKoreksiAiTab();
+        }
+      }
     }
 
     async function prosesSimpanSemuaToSheet() {
@@ -2192,7 +2293,11 @@
         dataNilaiArray: arr,
         targetCol: document.getElementById('globalTargetCol').value
       });
-      Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+      await Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+
+      if (res.success) {
+        resetKoreksiAiTab();
+      }
     }
 
     async function prosesKirimSemuaToClassroom() {
@@ -2212,7 +2317,11 @@
         dataKirimSiswa: arr,
         targetCol: document.getElementById('globalTargetCol').value
       });
-      Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+      await Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+
+      if (res.success) {
+        resetKoreksiAiTab();
+      }
     }
 
     async function prosesImporNilaiClassroom() {
@@ -2223,10 +2332,13 @@
         teacherSheetId: currentTeacher.teacherSheetId,
         targetCol: document.getElementById('globalTargetCol').value
       });
-      Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+      await Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+
+      if (res.success) {
+        resetKoreksiAiTab();
+      }
     }
 
-    // 1. Buka Classroom di Tab Browser Penuh (agar ada Address Bar & Klik Kanan normal)
     function openGoogleClassroom() {
       const courseSelect = document.getElementById('courseSelect');
       const selectedOption = courseSelect && courseSelect.selectedIndex > 0
@@ -2239,18 +2351,15 @@
         ? alternateLink
         : `https://classroom.google.com/u/0/h${authParam}`;
 
-      // Membuka di tab browser reguler (bukan jendela popup minimalis)
       const win = window.open(targetUrl, "_blank");
       if (win) win.focus();
     }
 
-    // 2. Impor Nilai Google Form (Otomatis deteksi link & kirim workTitle + courseId)
     async function prosesImporNilaiForm() {
       const courseId = document.getElementById('courseSelect').value;
       const wId = document.getElementById('workSelect').value;
       const foundWork = globalWorksData.find(w => String(w.id) === String(wId));
       
-      // Cari otomatis apakah tugas yang dipilih memiliki lampiran Google Form
       let detectedFormUrl = "";
       if (foundWork) {
         if (foundWork.formUrl) {
@@ -2303,9 +2412,16 @@
         teacherSheetId: currentTeacher.teacherSheetId,
         targetCol: document.getElementById('globalTargetCol').value
       });
-      Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+      await Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+
+      if (res.success) {
+        resetKoreksiAiTab();
+      }
     }
-    
+
+    // =========================================================================
+    // TAB 3: POSTING MATERI / TUGAS (DENGAN AUTO-RESET SETELAH TERBIT)
+    // =========================================================================
     async function submitTugasBaru(e) {
       e.preventDefault();
       Swal.fire({ title: "Menerbitkan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
@@ -2317,12 +2433,15 @@
         attachmentType: document.getElementById('tugasLinkUrl').value ? "LINK" : "NONE",
         linkUrl: document.getElementById('tugasLinkUrl').value
       });
-      Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
-      if (res.success) loadCoursework(document.getElementById('globalTopicSelect').value);
+      await Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+      if (res.success) {
+        resetPostingTugasTab();
+        await loadCoursework(document.getElementById('globalTopicSelect').value);
+      }
     }
 
     // =========================================================================
-    // LOGIKA GENERATOR SOAL CAMPURAN
+    // TAB 4: GENERATOR KUIS AI (DENGAN AUTO-RESET SETELAH EKSPOR / TERBIT)
     // =========================================================================
     function hitungTotalSoal() {
       const pg = Math.max(0, parseInt(document.getElementById('jumlahPG').value) || 0);
@@ -2470,9 +2589,17 @@
         questions: generatedQuestionsData,
         teacherSheetId: currentTeacher.teacherSheetId
       });
-      Swal.fire(res.success ? "Berhasil!" : "Gagal", res.message, res.success ? "success" : "error");
+      await Swal.fire(res.success ? "Berhasil!" : "Gagal", res.message, res.success ? "success" : "error");
+
+      if (res.success) {
+        resetGeneratorKuisTab();
+        await loadCoursework(document.getElementById('globalTopicSelect').value);
+      }
     }
 
+    // =========================================================================
+    // TAB 5: POSTING FORUM (DENGAN AUTO-RESET SETELAH POSTING)
+    // =========================================================================
     async function submitForumBaru(e) {
       e.preventDefault();
       Swal.fire({ title: "Memposting ke Forum...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
@@ -2482,7 +2609,11 @@
         attachmentType: document.getElementById('forumLinkUrl').value ? "LINK" : "NONE",
         linkUrl: document.getElementById('forumLinkUrl').value
       });
-      Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+      await Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+
+      if (res.success) {
+        resetPostingForumTab();
+      }
     }
 
     // =========================================================================
@@ -2775,8 +2906,8 @@
       Swal.close();
 
       if (res.success) {
-        Swal.fire("Tersimpan!", res.message || "Perubahan Jurnal Presensi & Nilai berhasil disimpan ke Spreadsheet.", "success");
-        await loadDataJurnal();
+        await Swal.fire("Tersimpan!", res.message || "Perubahan Jurnal Presensi & Nilai berhasil disimpan ke Spreadsheet.", "success");
+        resetJurnalPresensiNilaiTab();
       } else {
         Swal.fire("Gagal Menyimpan", res.message || "Terjadi kesalahan saat menyimpan ke Spreadsheet.", "error");
       }
@@ -2876,8 +3007,6 @@
       const smt = document.getElementById('jurnalSemester').value || "2026/2027";
       const guru = currentTeacher.namaGuru || "-";
 
-      // Susun baris ke-4 tepat sesuai koordinat sel:
-      // A4="KELAS :", B4=fKelas | D4="PELAJARAN :", F4=fMapel | L4="KKTP :", M4=kktp | O4="GURU :", Q4=guru
       const rowIdentitas = new Array(36).fill("");
       rowIdentitas[0]  = "KELAS :";        // Kolom A4
       rowIdentitas[1]  = fKelas;           // Kolom B4
@@ -2974,6 +3103,7 @@
         timer: 3000
       });
     }
+
     // =========================================================================
     // TAB 7: JURNAL KEGIATAN MENGAJAR (SINKRON CLASSROOM + MANUAL + GRUP BULAN)
     // =========================================================================
@@ -2985,7 +3115,7 @@
 
     function getBulanKeyFromTanggal(tglStr) {
       if (!tglStr || typeof tglStr !== "string" || tglStr.length < 7) return "0000-00";
-      return tglStr.substring(0, 7); // Format: YYYY-MM
+      return tglStr.substring(0, 7);
     }
 
     function formatLabelBulanTahun(ymKey) {
@@ -3250,6 +3380,9 @@
 
       rawJurnalMengajarAll.push(newEntry);
 
+      document.getElementById('jmInputTanggal').value = new Date().toISOString().split('T')[0];
+      document.getElementById('jmInputJam').value = "";
+      document.getElementById('jmInputJenis').value = "Materi";
       document.getElementById('jmInputJudul').value = "";
       document.getElementById('jmInputRincian').value = "";
 
@@ -3279,8 +3412,8 @@
       Swal.close();
 
       if (res.success) {
-        Swal.fire("Tersimpan!", res.message, "success");
-        await loadJurnalMengajar();
+        await Swal.fire("Tersimpan!", res.message, "success");
+        resetJurnalMengajarTab();
       } else {
         Swal.fire("Gagal", res.message || "Terjadi kesalahan saat menyimpan.", "error");
       }
@@ -3292,7 +3425,6 @@
       const smt = document.getElementById('jmSemester').value || "2026/2027";
       const guru = currentTeacher.namaGuru || "-";
 
-      // Kelompokkan data per bulan (YYYY-MM)
       const groups = {};
       editableJurnalMengajarRows.forEach(r => {
         const ym = getBulanKeyFromTanggal(r.tanggal);
@@ -3399,7 +3531,6 @@
         return;
       }
 
-      // Gunakan hidden iframe agar tidak membuka tab baru yang langsung close (anti-blinking)
       const oldFrame = document.getElementById('hiddenPrintFrameJm');
       if (oldFrame) oldFrame.remove();
 
