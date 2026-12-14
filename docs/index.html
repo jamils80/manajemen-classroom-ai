@@ -2032,29 +2032,86 @@
       Swal.fire("Tersimpan", "Gemini API Key disimpan aman di browser Anda.", "success");
     }
 
-    async function loadCoursework(preselectTopic = "") {
+    // 1. Pastikan loadCoursework selalu mempertahankan pilihan globalTopicSelect saat ini
+    async function loadCoursework(preselectTopic = null) {
       const courseId = document.getElementById('courseSelect').value;
       if (!courseId) return;
+
+      const topSel = document.getElementById('globalTopicSelect');
+      const currentTopic = preselectTopic !== null ? preselectTopic : (topSel ? topSel.value : "");
 
       const [resWork, resTopics] = await Promise.all([
         callGasApi("getCoursework", { courseId }),
         callGasApi("getClassroomTopics", { courseId })
       ]);
 
-      const topSel = document.getElementById('globalTopicSelect');
       topSel.innerHTML = '<option value="">-- Semua Topik --</option>';
       if (resTopics.success) {
         resTopics.data.forEach(t => topSel.innerHTML += `<option value="${t}">${t}</option>`);
       }
 
-      if (preselectTopic) {
-        topSel.value = preselectTopic;
+      if (currentTopic) {
+        topSel.value = currentTopic;
       }
 
       globalWorksData = resWork.success ? resWork.data : [];
       filterCourseworkByTopic();
     }
 
+    // 2. Reset Tab 6: Biarkan filter Kelas & Mapel tetap mengikuti header aktif
+    function resetJurnalPresensiNilaiTab() {
+      const meta = getActiveContextMeta();
+      const kSel = document.getElementById('jurnalFilterKelas');
+      const mSel = document.getElementById('jurnalFilterMapel');
+
+      if (meta.kelas && Array.from(kSel.options).some(o => o.value === meta.kelas)) {
+        kSel.value = meta.kelas;
+      }
+      if (meta.mapel && Array.from(mSel.options).some(o => o.value === meta.mapel)) {
+        mSel.value = meta.mapel;
+      }
+
+      document.getElementById('jurnalKktp').value = 80;
+      document.getElementById('jurnalSemester').value = "2026/2027";
+      editableJurnalRows = [];
+      updateHeaderKopJurnal();
+      document.getElementById('tbodyJurnalNilai').innerHTML = `
+        <tr>
+          <td colspan="37" class="text-muted py-3">
+            Data berhasil disimpan &amp; form dibersihkan. Klik <strong>Muat Data</strong> untuk menampilkan data kembali.
+          </td>
+        </tr>`;
+    }
+
+    // 3. Reset Tab 7: Biarkan filter Kelas & Topik tetap mengikuti header aktif
+    function resetJurnalMengajarTab() {
+      const meta = getActiveContextMeta();
+      const kSel = document.getElementById('jmFilterKelas');
+      const tSel = document.getElementById('jmFilterTopik');
+
+      if (meta.kelas && Array.from(kSel.options).some(o => o.value === meta.kelas)) {
+        kSel.value = meta.kelas;
+      }
+      if (meta.mapel && Array.from(tSel.options).some(o => o.value === meta.mapel)) {
+        tSel.value = meta.mapel;
+      }
+
+      document.getElementById('jmFilterBulan').value = "";
+      document.getElementById('jmSemester').value = "2026/2027";
+      document.getElementById('jmInputTanggal').value = new Date().toISOString().split('T')[0];
+      document.getElementById('jmInputJam').value = "";
+      document.getElementById('jmInputJenis').value = "Materi";
+      document.getElementById('jmInputJudul').value = "";
+      document.getElementById('jmInputRincian').value = "";
+      editableJurnalMengajarRows = [];
+      updateKopJurnalMengajar();
+      document.getElementById('tbodyJurnalMengajar').innerHTML = `
+        <tr>
+          <td colspan="9" class="text-center text-muted py-3">
+            Data berhasil disimpan &amp; form dibersihkan. Klik <strong>Muat Data</strong> atau <strong>Tarik dari Classroom</strong> untuk memuat data kembali.
+          </td>
+        </tr>`;
+    }
     function filterCourseworkByTopic() {
       const topic = document.getElementById('globalTopicSelect').value.toLowerCase();
       const activeMapel = getActiveMapelObj();
