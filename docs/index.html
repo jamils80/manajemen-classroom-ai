@@ -2867,20 +2867,32 @@
       }
 
       if (typeof XLSX === "undefined") {
-        return Swal.fire("Library Belum Siap", "Library Excel (SheetJS) masih dimuat. Silakan coba beberapa detik lagi.", "warning");
+        return Swal.fire("Library Belum Siap", "Library Excel (SheetJS) masih dimuat, coba sesaat lagi.", "warning");
       }
 
-      const fKelas = document.getElementById('jurnalFilterKelas').value || "SEMUA_KELAS";
-      const fMapel = document.getElementById('jurnalFilterMapel').value || "SEMUA_MAPEL";
+      const fKelas = document.getElementById('jurnalFilterKelas').value || "SEMUA KELAS";
+      const fMapel = document.getElementById('jurnalFilterMapel').value || "SEMUA MAPEL";
       const kktp = Number(document.getElementById('jurnalKktp').value) || 80;
       const smt = document.getElementById('jurnalSemester').value || "2026/2027";
       const guru = currentTeacher.namaGuru || "-";
+
+      // Susun baris ke-4 tepat sesuai koordinat sel:
+      // A4="KELAS :", B4=fKelas | D4="PELAJARAN :", F4=fMapel | L4="KKTP :", M4=kktp | O4="GURU :", Q4=guru
+      const rowIdentitas = new Array(36).fill("");
+      rowIdentitas[0]  = "KELAS :";        // Kolom A4
+      rowIdentitas[1]  = fKelas;           // Kolom B4
+      rowIdentitas[3]  = "PELAJARAN :";    // Kolom D4
+      rowIdentitas[5]  = fMapel;           // Kolom F4
+      rowIdentitas[11] = "KKTP :";         // Kolom L4
+      rowIdentitas[12] = kktp;             // Kolom M4
+      rowIdentitas[14] = "GURU :";         // Kolom O4
+      rowIdentitas[16] = guru;             // Kolom Q4
 
       const aoa = [
         ["DAFTAR HADIR DAN DAFTAR NILAI"],
         ["SMK NEGERI 1 PURWOASRI"],
         [`TAHUN PELAJARAN ${smt}`],
-        [`KELAS : ${fKelas}`, "", "", `MATA PELAJARAN : ${fMapel}`, "", "", "", "", "", "", "", `KKTP : ${kktp}`, "", "", `GURU : ${guru}`],
+        rowIdentitas,
         [],
         [
           "NO", "NAMA SISWA",
@@ -2962,7 +2974,6 @@
         timer: 3000
       });
     }
-
     // =========================================================================
     // TAB 7: JURNAL KEGIATAN MENGAJAR (SINKRON CLASSROOM + MANUAL + GRUP BULAN)
     // =========================================================================
