@@ -3976,6 +3976,100 @@
         });
       }
     });
+
+    /**
+ * Mengunduh hasil koreksi AI dalam format CSV siap pakai untuk
+ * disalin/diimpor ke Google Sheets / Buku Nilai Google Classroom.
+ */
+function exportKoreksiToClassroomCsv() {
+  // Ambil semua kartu/baris hasil koreksi AI yang tampil di layar
+  const gradeInputs = document.querySelectorAll('.ai-grade-input, input[id^="grade_"]');
+  const rows = [];
+
+  if (gradeInputs.length > 0) {
+    gradeInputs.forEach((inp, idx) => {
+      const card = inp.closest('.card, tr, .student-result-item') || inp.parentElement;
+      const nameEl = card ? card.querySelector('.student-name, h5, h6, strong') : null;
+      const feedbackEl = card ? card.querySelector('.ai-feedback-input, textarea, input[id^="feedback_"]') : null;
+
+      const studentName = (inp.dataset.studentName || (nameEl ? nameEl.textContent : `Siswa ${idx + 1}`)).trim();
+      const studentEmail = (inp.dataset.studentEmail || "").trim();
+      const gradeVal = inp.value !== "" ? inp.value : "0";
+      const feedbackVal = feedbackEl ? feedbackEl.value.trim() : "";
+
+      rows.push({
+        nama: studentName,
+        email: studentEmail,
+        nilai: gradeVal,
+        feedback: feedbackVal
+      });
+    });
+  } else if (typeof globalGradingResults !== "undefined" && Array.isArray(globalGradingResults) && globalGradingResults.length > 0) {
+    // Fallback jika data disimpan di variabel array global
+    globalGradingResults.forEach(item => {
+      rows.push({
+        nama: (item.studentName || "").trim(),
+        email: (item.studentEmail || "").trim(),
+        nilai: item.grade !== undefined ? item.grade : "0",
+        feedback: (item.feedback || "").trim()
+      });
+    });
+  }
+
+  if (rows.length === 0) {
+    Swal.fire("Data Kosong", "Belum ada hasil koreksi AI yang bisa diekspor ke CSV.", "warning");
+    return;
+  }
+
+  // Ambil konteks kelas & judul tugas untuk nama file
+  const courseSel = document.getElementById('courseSelect');
+  const workSel = document.getElementById('courseworkSelect');
+  const kelasText = courseSel && courseSel.selectedIndex >= 0
+    ? courseSel.options[courseSel.selectedIndex].text.replace(/[^a-zA-Z0-9_-]/g, "_")
+    : "Kelas";
+  const tugasText = workSel && workSel.selectedIndex >= 0
+    ? workSel.options[workSel.selectedIndex].text.replace(/[^a-zA-Z0-9_-]/g, "_").substring(0, 35)
+    : "Tugas";
+
+  // Helper escape tanda kutip CSV
+  const esc = (val) => `"${String(val || "").replace(/"/g, '""')}"`;
+
+  // Header & isi CSV
+  const csvLines = [
+    ["No", "Nama Siswa", "Email", "Nilai", "Komentar / Feedback AI"].map(esc).join(",")
+  ];
+
+  rows.forEach((r, i) => {
+    csvLines.push([
+      i + 1,
+      r.nama,
+      r.email,
+      r.nilai,
+      r.feedback
+    ].map(esc).join(","));
+  });
+
+  // Tambahkan UTF-8 BOM (\uFEFF) agar Excel & Google Sheets membaca karakter dengan benar
+  const csvContent = "\uFEFF" + csvLines.join("\r\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `Nilai_${kelasText}_${tugasText}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  Swal.fire({
+    icon: "success",
+    title: "CSV Berhasil Diunduh",
+    text: `${rows.length} data nilai siswa siap disalin ke Google Sheets / buku nilai Classroom.`,
+    timer: 2500,
+    showConfirmButton: false
+  });
+}
   </script>
 </body>
 </html>
