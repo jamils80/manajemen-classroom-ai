@@ -1512,7 +1512,7 @@
       document.getElementById('forumLinkUrl').value = "";
     }
 
-    function resetJurnalPresensiNilaiTab() {
+    /*function resetJurnalPresensiNilaiTab() {
       document.getElementById('jurnalFilterKelas').value = "";
       document.getElementById('jurnalFilterMapel').value = "";
       document.getElementById('jurnalKktp').value = 80;
@@ -1545,7 +1545,7 @@
             Data berhasil disimpan &amp; tampilan direset. Klik <strong>Muat Data</strong> atau <strong>Tarik dari Classroom</strong> untuk menampilkan Jurnal Kegiatan Mengajar.
           </td>
         </tr>`;
-    }
+    }*/
 
     // =========================================================================
     // KONTROL SIDEBAR NAVIGASI SAMPING (COLLAPSIBLE / AUTO-HIDE)
@@ -2415,63 +2415,97 @@
       if (win) win.focus();
     }
 
-    async function prosesImporNilaiForm() {
+    async function prosesImporNilaiForm(selectedFormId = "") {
       const courseId = document.getElementById('courseSelect').value;
       const wId = document.getElementById('workSelect').value;
       const foundWork = globalWorksData.find(w => String(w.id) === String(wId));
-      
+      const targetCol = document.getElementById('globalTargetCol').value;
+
       let detectedFormUrl = "";
+      let detectedFormTitle = foundWork ? (foundWork.formTitle || "") : "";
       if (foundWork) {
         if (foundWork.formUrl) {
           detectedFormUrl = foundWork.formUrl;
         } else if (Array.isArray(foundWork.materials)) {
           const formMat = foundWork.materials.find(m => m.form && m.form.formUrl);
-          if (formMat) detectedFormUrl = formMat.form.formUrl;
-          else {
+          if (formMat) {
+            detectedFormUrl = formMat.form.formUrl;
+            detectedFormTitle = detectedFormTitle || formMat.form.title || "";
+          } else {
             const linkMat = foundWork.materials.find(m => m.link && m.link.url && m.link.url.includes("docs.google.com/forms"));
-            if (linkMat) detectedFormUrl = linkMat.link.url;
+            if (linkMat) {
+              detectedFormUrl = linkMat.link.url;
+              detectedFormTitle = detectedFormTitle || linkMat.link.title || "";
+            }
           }
         }
       }
 
-      const { value: formUrl } = await Swal.fire({
-        title: "Impor Nilai Google Form",
-        html: detectedFormUrl
-          ? `<div class="alert alert-success py-2 px-3 small text-start mb-2">
-               <i class="bi bi-check-circle-fill me-1"></i> Link Google Form terdeteksi otomatis dari tugas <strong>${foundWork.title}</strong>!
-             </div>`
-          : `<div class="small text-muted mb-2">Tempel link Google Form di bawah ini:</div>`,
-        input: "url",
-        inputValue: detectedFormUrl,
-        inputPlaceholder: "https://docs.google.com/forms/d/...",
-        showCancelButton: true,
-        showDenyButton: !!detectedFormUrl,
-        denyButtonText: '<i class="bi bi-clipboard"></i> Copy Link',
-        denyButtonColor: '#6c757d',
-        confirmButtonText: '📥 Impor Nilai',
-        preConfirm: (val) => {
-          if (!val) Swal.showValidationMessage("Link Google Form tidak boleh kosong!");
-          return val;
-        }
-      }).then(async (result) => {
+      let formUrlToUse = detectedFormUrl;
+
+      if (!selectedFormId) {
+        const result = await Swal.fire({
+          title: "Impor Nilai Google Form",
+          html: detectedFormUrl
+            ? `<div class="alert alert-success py-2 px-3 small text-start mb-2">
+                 <i class="bi bi-check-circle-fill me-1"></i> Link Google Form terdeteksi otomatis dari tugas <strong>${foundWork.title}</strong>!
+               </div>`
+            : `<div class="small text-muted mb-2">Tempel link Google Form di bawah ini (atau kosongkan untuk memilih langsung dari Google Drive Anda):</div>`,
+          input: "url",
+          inputValue: detectedFormUrl,
+          inputPlaceholder: "https://docs.google.com/forms/d/...",
+          showCancelButton: true,
+          showDenyButton: !!detectedFormUrl,
+          denyButtonText: '<i class="bi bi-clipboard"></i> Copy Link',
+          denyButtonColor: '#6c757d',
+          confirmButtonText: '📥 Impor Nilai',
+          cancelButtonText: 'Batal'
+        });
+
+        if (result.isDismissed) return;
         if (result.isDenied && detectedFormUrl) {
           await navigator.clipboard.writeText(detectedFormUrl);
           Swal.fire({ toast: true, position: "top-end", icon: "success", title: "Link Form tersalin!", showConfirmButton: false, timer: 2000 });
-          return { value: null };
+          return;
         }
-        return result;
-      });
-
-      if (!formUrl) return;
+        formUrlToUse = (result.value || "").trim();
+      }
 
       Swal.fire({ title: "Membaca Nilai Form...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       const res = await callGasApi("imporNilaiLangsungDariForm", {
-        formUrl,
+        formUrl: formUrlToUse,
         courseId: courseId,
         workTitle: foundWork ? foundWork.title : "",
+        formTitle: detectedFormTitle,
+        selectedFormId: selectedFormId,
         teacherSheetId: currentTeacher.teacherSheetId,
-        targetCol: document.getElementById('globalTargetCol').value
+        targetCol: targetCol
       });
+
+      if (!res.success && res.needSelectForm && Array.isArray(res.formsList)) {
+        const inputOptions = {};
+        res.formsList.forEach(f => {
+          inputOptions[f.id] = f.name;
+        });
+
+        const { value: pickedId } = await Swal.fire({
+          title: 'Pilih File Google Form',
+          text: 'Pilih file Google Form dari Google Drive Anda yang sesuai dengan tugas ini:',
+          input: 'select',
+          inputOptions: inputOptions,
+          inputPlaceholder: '-- Pilih Google Form --',
+          showCancelButton: true,
+          confirmButtonText: 'Impor Nilai Sekarang',
+          cancelButtonText: 'Batal',
+          inputValidator: (val) => !val && 'Silakan pilih salah satu Google Form!'
+        });
+
+        if (pickedId) {
+          return prosesImporNilaiForm(pickedId);
+        }
+        return;
+      }
+
       await Swal.fire(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
 
       if (res.success) {
@@ -3982,94 +4016,71 @@
  * disalin/diimpor ke Google Sheets / Buku Nilai Google Classroom.
  */
 function exportKoreksiToClassroomCsv() {
-  // Ambil semua kartu/baris hasil koreksi AI yang tampil di layar
-  const gradeInputs = document.querySelectorAll('.ai-grade-input, input[id^="grade_"]');
-  const rows = [];
+      const cards = document.querySelectorAll('.student-card');
+      const rows = [];
 
-  if (gradeInputs.length > 0) {
-    gradeInputs.forEach((inp, idx) => {
-      const card = inp.closest('.card, tr, .student-result-item') || inp.parentElement;
-      const nameEl = card ? card.querySelector('.student-name, h5, h6, strong') : null;
-      const feedbackEl = card ? card.querySelector('.ai-feedback-input, textarea, input[id^="feedback_"]') : null;
+      cards.forEach((card) => {
+        const nameEl = card.querySelector('.student-name-text');
+        const gradeEl = card.querySelector('.grade-input');
+        const noteEl = card.querySelector('.note-input');
 
-      const studentName = (inp.dataset.studentName || (nameEl ? nameEl.textContent : `Siswa ${idx + 1}`)).trim();
-      const studentEmail = (inp.dataset.studentEmail || "").trim();
-      const gradeVal = inp.value !== "" ? inp.value : "0";
-      const feedbackVal = feedbackEl ? feedbackEl.value.trim() : "";
+        const studentName = nameEl ? nameEl.innerText.trim() : "";
+        const gradeVal = gradeEl && gradeEl.value !== "" ? gradeEl.value : "0";
+        const feedbackVal = noteEl ? noteEl.value.trim() : "";
 
-      rows.push({
-        nama: studentName,
-        email: studentEmail,
-        nilai: gradeVal,
-        feedback: feedbackVal
+        if (studentName) {
+          rows.push({
+            nama: studentName,
+            nilai: gradeVal,
+            feedback: feedbackVal
+          });
+        }
       });
-    });
-  } else if (typeof globalGradingResults !== "undefined" && Array.isArray(globalGradingResults) && globalGradingResults.length > 0) {
-    // Fallback jika data disimpan di variabel array global
-    globalGradingResults.forEach(item => {
-      rows.push({
-        nama: (item.studentName || "").trim(),
-        email: (item.studentEmail || "").trim(),
-        nilai: item.grade !== undefined ? item.grade : "0",
-        feedback: (item.feedback || "").trim()
+
+      if (rows.length === 0) {
+        Swal.fire("Data Kosong", "Belum ada hasil koreksi AI yang bisa diekspor ke CSV.", "warning");
+        return;
+      }
+
+      const courseSel = document.getElementById('courseSelect');
+      const workSel = document.getElementById('workSelect');
+      const kelasText = courseSel && courseSel.selectedIndex > 0
+        ? courseSel.options[courseSel.selectedIndex].text.replace(/[^a-zA-Z0-9_-]/g, "_")
+        : "Kelas";
+      const tugasText = workSel && workSel.selectedIndex > 0
+        ? workSel.options[workSel.selectedIndex].text.replace(/[^a-zA-Z0-9_-]/g, "_").substring(0, 35)
+        : "Tugas";
+
+      const esc = (val) => `"${String(val || "").replace(/"/g, '""')}"`;
+
+      const csvLines = [
+        ["No", "Nama Siswa", "Nilai", "Komentar / Feedback AI"].map(esc).join(",")
+      ];
+
+      rows.forEach((r, i) => {
+        csvLines.push([i + 1, r.nama, r.nilai, r.feedback].map(esc).join(","));
       });
-    });
-  }
 
-  if (rows.length === 0) {
-    Swal.fire("Data Kosong", "Belum ada hasil koreksi AI yang bisa diekspor ke CSV.", "warning");
-    return;
-  }
+      const csvContent = "\uFEFF" + csvLines.join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
 
-  // Ambil konteks kelas & judul tugas untuk nama file
-  const courseSel = document.getElementById('courseSelect');
-  const workSel = document.getElementById('courseworkSelect');
-  const kelasText = courseSel && courseSel.selectedIndex >= 0
-    ? courseSel.options[courseSel.selectedIndex].text.replace(/[^a-zA-Z0-9_-]/g, "_")
-    : "Kelas";
-  const tugasText = workSel && workSel.selectedIndex >= 0
-    ? workSel.options[workSel.selectedIndex].text.replace(/[^a-zA-Z0-9_-]/g, "_").substring(0, 35)
-    : "Tugas";
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Nilai_${kelasText}_${tugasText}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
 
-  // Helper escape tanda kutip CSV
-  const esc = (val) => `"${String(val || "").replace(/"/g, '""')}"`;
-
-  // Header & isi CSV
-  const csvLines = [
-    ["No", "Nama Siswa", "Email", "Nilai", "Komentar / Feedback AI"].map(esc).join(",")
-  ];
-
-  rows.forEach((r, i) => {
-    csvLines.push([
-      i + 1,
-      r.nama,
-      r.email,
-      r.nilai,
-      r.feedback
-    ].map(esc).join(","));
-  });
-
-  // Tambahkan UTF-8 BOM (\uFEFF) agar Excel & Google Sheets membaca karakter dengan benar
-  const csvContent = "\uFEFF" + csvLines.join("\r\n");
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `Nilai_${kelasText}_${tugasText}.csv`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-
-  Swal.fire({
-    icon: "success",
-    title: "CSV Berhasil Diunduh",
-    text: `${rows.length} data nilai siswa siap disalin ke Google Sheets / buku nilai Classroom.`,
-    timer: 2500,
-    showConfirmButton: false
-  });
-}
+      Swal.fire({
+        icon: "success",
+        title: "CSV Berhasil Diunduh",
+        text: `${rows.length} data nilai siswa siap disalin ke Google Sheets / buku nilai Classroom.`,
+        timer: 2500,
+        showConfirmButton: false
+      });
+    }
   </script>
 </body>
 </html>
