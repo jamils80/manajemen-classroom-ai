@@ -1948,20 +1948,14 @@
       const prof = await callGasApi("checkTeacherProfile", { email: email });
       Swal.close();
 
-      if (prof.success && prof.isRegistered) {
-        currentTeacher = {
-          ...prof,
-          defaultSheetId: prof.teacherSheetId,
-          defaultSheetUrl: prof.teacherSheetUrl
-        };
-        if (prof.success && prof.isRegistered) {
+if (prof.success && prof.isRegistered) {
         currentTeacher = {
           ...prof,
           defaultSheetId: prof.teacherSheetId,
           defaultSheetUrl: prof.teacherSheetUrl
         };
 
-        // --- TAMBAHAN: AUTO-LOAD GEMINI API KEY DARI SERVER ---
+        // --- AUTO-LOAD GEMINI API KEY DARI SERVER ---
         if (prof.geminiApiKey) {
           localStorage.setItem("GEMINI_API_KEY_GURU", prof.geminiApiKey);
           document.getElementById('geminiApiKey').value = prof.geminiApiKey;
@@ -1973,13 +1967,16 @@
             dot.innerText = "✓";
           }
         }
-        // ------------------------------------------------------
+        // --------------------------------------------
 
         loadTeacherMapelWorkspace();
         renderAuthHeaderBox();
         activateMainWorkspace();
-      }
       } else {
+        document.getElementById('regEmail').value = email;
+        document.getElementById('regNama').value = uInfo.name || "";
+        document.getElementById('signupPanel').classList.remove('d-none');
+      }
         document.getElementById('regEmail').value = email;
         document.getElementById('regNama').value = uInfo.name || "";
         document.getElementById('signupPanel').classList.remove('d-none');
