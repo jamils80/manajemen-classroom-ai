@@ -1954,9 +1954,31 @@
           defaultSheetId: prof.teacherSheetId,
           defaultSheetUrl: prof.teacherSheetUrl
         };
+        if (prof.success && prof.isRegistered) {
+        currentTeacher = {
+          ...prof,
+          defaultSheetId: prof.teacherSheetId,
+          defaultSheetUrl: prof.teacherSheetUrl
+        };
+
+        // --- TAMBAHAN: AUTO-LOAD GEMINI API KEY DARI SERVER ---
+        if (prof.geminiApiKey) {
+          localStorage.setItem("GEMINI_API_KEY_GURU", prof.geminiApiKey);
+          document.getElementById('geminiApiKey').value = prof.geminiApiKey;
+          document.getElementById('geminiStatusBadge').className = "badge bg-success";
+          document.getElementById('geminiStatusBadge').innerText = "🟢 API Key Tersinkronisasi";
+          const dot = document.getElementById('sidebarGeminiDot');
+          if (dot) {
+            dot.className = "badge bg-success ms-1";
+            dot.innerText = "✓";
+          }
+        }
+        // ------------------------------------------------------
+
         loadTeacherMapelWorkspace();
         renderAuthHeaderBox();
         activateMainWorkspace();
+      }
       } else {
         document.getElementById('regEmail').value = email;
         document.getElementById('regNama').value = uInfo.name || "";
@@ -2021,9 +2043,10 @@
       await switchActiveMapel(teacherMapelWorkspace.activeMapelId || "default", false);
     }
 
-    function saveGeminiKeyLocal() {
+    async function saveGeminiKeyLocal() {
       const key = document.getElementById('geminiApiKey').value.trim();
       if (!key) return Swal.fire("Peringatan", "Masukkan API Key terlebih dahulu!", "warning");
+
       localStorage.setItem("GEMINI_API_KEY_GURU", key);
       document.getElementById('geminiStatusBadge').className = "badge bg-success";
       document.getElementById('geminiStatusBadge').innerText = "🟢 API Key Tersimpan";
@@ -2032,9 +2055,26 @@
         dot.className = "badge bg-success ms-1";
         dot.innerText = "✓";
       }
-      Swal.fire("Tersimpan", "Gemini API Key disimpan aman di browser Anda.", "success");
-    }
 
+      // Sinkronisasi ke Spreadsheet Master jika guru sudah login
+      if (currentTeacher.email) {
+        Swal.fire({ title: "Menyinkronkan API Key...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const res = await callGasApi("saveTeacherGeminiKey", {
+          email: currentTeacher.email,
+          apiKey: key
+        });
+        Swal.close();
+
+        if (res.success) {
+          document.getElementById('geminiStatusBadge').innerText = "🟢 API Key Tersinkronisasi";
+          Swal.fire("Tersinkronisasi!", res.message, "success");
+        } else {
+          Swal.fire("Tersimpan Lokal", "Disimpan di browser ini, namun gagal sinkron ke server: " + res.message, "warning");
+        }
+      } else {
+        Swal.fire("Tersimpan", "Gemini API Key disimpan aman di browser Anda.", "success");
+      }
+    }
     // 1. Pastikan loadCoursework selalu mempertahankan pilihan globalTopicSelect saat ini
     async function loadCoursework(preselectTopic = null) {
       const courseId = document.getElementById('courseSelect').value;
