@@ -2660,7 +2660,7 @@ if (prof.success && prof.isRegistered) {
       }
     }
 
-    function renderPreviewSoal() {
+function renderPreviewSoal() {
       const box = document.getElementById('containerSoalList');
       const countBadge = document.getElementById('previewCountBadge');
 
@@ -2676,6 +2676,33 @@ if (prof.success && prof.isRegistered) {
           ? `<div class="small text-muted mt-1">${q.options.join(" &nbsp;|&nbsp; ")}</div>`
           : "";
 
+        // --- TAMBAHAN PREVIEW GAMBAR / VIDEO / AUDIO DRIVE ---
+        let mediaHtml = "";
+        const rawMediaUrl = String(q.imageUrl || "").trim();
+        if (rawMediaUrl) {
+          const idMatch = rawMediaUrl.match(/\/d\/([-\w]{25,})/) || rawMediaUrl.match(/[?&]id=([-\w]{25,})/);
+          const thumbUrl = idMatch
+            ? `https://drive.google.com/thumbnail?id=${idMatch[1]}&sz=w600`
+            : rawMediaUrl;
+          const mType = String(q.mediaType || "IMAGE").toUpperCase();
+
+          if (mType === "IMAGE") {
+            mediaHtml = `
+              <div class="my-2">
+                <img src="${thumbUrl}" alt="Gambar Soal ${idx + 1}" class="img-thumbnail" style="max-height:180px;">
+              </div>`;
+          } else {
+            const iconClass = mType === "AUDIO" ? "bi-volume-up-fill" : "bi-play-circle-fill";
+            mediaHtml = `
+              <div class="my-2">
+                <a href="${rawMediaUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary py-0 px-2">
+                  <i class="bi ${iconClass} me-1"></i> Buka Media (${mType})
+                </a>
+              </div>`;
+          }
+        }
+        // -----------------------------------------------------
+
         return `
           <div class="p-3 mb-2 bg-light border rounded">
             <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
@@ -2687,6 +2714,7 @@ if (prof.success && prof.isRegistered) {
                 <i class="bi bi-trash"></i>
               </button>
             </div>
+            ${mediaHtml}
             ${optionsHtml}
             <div class="small text-success fw-bold mt-1">Kunci / Rubrik: ${q.correctAnswer}</div>
           </div>`;
@@ -2694,7 +2722,6 @@ if (prof.success && prof.isRegistered) {
 
       document.getElementById('previewSoalCard').classList.remove('d-none');
     }
-
     function hapusSoalPreview(index) {
       generatedQuestionsData.splice(index, 1);
       renderPreviewSoal();
